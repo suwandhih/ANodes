@@ -10,3 +10,11 @@ artifacts/
 backups/
 tools/
 node_modules/
+
+# Software Foundry platform files
+.pnpm-store/
+.npm/
+.cdf-config/
+.cdf-settings/
+.nanobot/
+.cdf-library/
