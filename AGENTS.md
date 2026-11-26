@@ -11,7 +11,9 @@ This file is the primary instruction document the AI agent reads on every turn. 
 - For intranet/digital-workplace apps, headers/navigation belong in layouts or shared components; people search, information concierge, global search, document libraries, policies, news, events, approvals, and dashboard widgets belong in modules.
 
 ## Conventions
-_(no `replit.md` / `agent.md` was found in the source repo — add project-specific conventions, build commands, env vars, and review notes here.)_
+- ANodes is a static HTML/CSS/JavaScript app with a separately deployed Cloudflare sync Worker. Preserve the npm lockfile and the direct `index.html` entry point.
+- Foundry Preview runs `npm run dev` with the platform-assigned `PORT`. The Node 24 Preview server in `.cdf/preview.mts` omits live sync from the served page and must not expose the sync source or Worker files. It does not change the deployed site or Worker.
+- TypeScript and Node type declarations are development-only dependencies for the strict Preview check (`npm run check`).
 
 ## Maintenance checklist for the agent
 - The runtime auto-injects a fresh `<workspace_map>` every turn — do NOT hand-maintain a file tree here.

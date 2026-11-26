@@ -1,5 +1,13 @@
 {
+  "scripts": {
+    "dev": "node .cdf/preview.mts",
+    "check": "tsc -p .cdf/tsconfig.preview.json"
+  },
   "dependencies": {
     "ws": "^8.22.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
   }
 }
