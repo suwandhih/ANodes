@@ -5369,6 +5369,10 @@ button.doc-cari-panah:hover { background: #eef1f4; color: var(--teks); }
    K77 (30 Okt 2026) — ☁️ MODAL SINKRON PC ⇄ HP
    ============================================================ */
 #modal-sinkron .modal { max-width: 420px; }
+#modal-sinkron [hidden] { display: none; }
+#modal-sinkron #sk-status { margin-bottom: 10px; }
+#modal-sinkron #sk-form:not([hidden]),
+#modal-sinkron #sk-setelan:not([hidden]) { display: block; margin-top: 10px; }
 #modal-sinkron .sk-ket {
   margin: 0 0 10px;
   font-size: calc(11.5px * var(--skala));

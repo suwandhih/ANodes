@@ -6,6 +6,7 @@
      terbaca. Tanpa ini, di HP ber-lubang kamera (mis. Z Fold 3) kepala aplikasi
      duduk TEPAT di bawah kamera sehingga sulit disentuh. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="anodes-sinkron" content="off">
 <title>ANodes — Catatan</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
@@ -750,38 +751,28 @@
   </div>
 </div>
 
-<!-- modal sinkron ☁️ (K77) -->
-<div class="modal-bg" id="modal-sinkron">
+<div class="modal-bg" id="modal-sinkron" role="dialog" aria-modal="true" aria-labelledby="sk-judul">
   <div class="modal">
     <div class="m-kepala">
-      <span>☁️ Sinkron PC ⇄ HP</span><span class="sp"></span>
-      <button id="sk-tt" title="Tutup">✕</button>
+      <span id="sk-judul">☁️ Sinkron PC ⇄ HP</span><span class="sp"></span>
+      <button id="sk-tt" type="button" aria-label="Tutup sinkronisasi">✕</button>
     </div>
     <div class="m-isi">
-      <p class="sk-ket">
-        Catatan, pengaturan, istilah pribadi, rantai ayat, dan bookmark disamakan lewat
-        <b>Cloudflare Worker</b>. Token database <b>tidak</b> disimpan di berkas ini.
-      </p>
-
-      <p class="sk-ket sk-ket-ok">
-        ✅ <b>Sudah tersambung.</b> Tidak perlu mengisi apa pun — cukup tekan
-        <b>☁️ Sinkron sekarang</b>.
-      </p>
-
-      <div class="set-baris">
-        <label for="sk-otomatis">Sinkron otomatis</label>
-        <select id="sk-otomatis">
-          <option value="1">Ya — kirim tiap simpan, ambil tiap 1 menit</option>
-          <option value="0">Tidak — hanya lewat tombol</option>
-        </select>
-      </div>
-
-      <div id="sk-status" class="sk-status">Belum diatur.</div>
+      <p id="sk-akun" class="sk-ket">Catatan lokal</p>
+      <div id="sk-status" class="sk-status" role="status">Sinkronisasi belum tersedia.</div>
+      <p class="sk-ket">Hanya catatan akun yang disinkronkan. Catatan lama tetap terpisah; gunakan <b>File → Cadangan .json</b> dan <b>Impor…</b> bila ingin membawanya ke akun.</p>
+      <p class="sk-ket">Keluar menyembunyikan catatan akun, tetapi salinan dan antreannya tetap di perangkat ini.</p>
+      <a id="sk-tab" href="./" target="_blank" rel="noopener noreferrer" hidden>Buka ANodes di tab baru</a>
+      <form action="/api/sinkron/auth/masuk" method="post" id="sk-form" hidden>
+        <button id="sk-masuk" type="submit" hidden>Masuk dengan email</button>
+      </form>
+      <label id="sk-setelan" hidden><input id="sk-otomatis" type="checkbox" checked> Sinkron otomatis di halaman ini</label>
     </div>
     <div class="m-kaki">
-      <button class="batal" id="sk-tutup">Tutup</button>
-      <button id="sk-uji">Uji sambungan</button>
-      <button class="ok" id="sk-sekarang">☁️ Sinkron sekarang</button>
+      <button class="batal" id="sk-tutup" type="button">Tutup</button>
+      <button id="sk-uji" type="button" hidden>Periksa sesi</button>
+      <button id="sk-keluar" type="button" hidden>Keluar</button>
+      <button class="ok" id="sk-sekarang" type="button" hidden>Sinkron sekarang</button>
     </div>
   </div>
 </div>
@@ -987,6 +978,7 @@
      (`ANodesPengguna.kunci(...)`). -->
 <script src="js/pengguna.js"></script>
 <script src="js/sinkron.js"></script>
+<script src="js/html-catatan.js"></script>
 <script src="js/store.js"></script>
 <script src="js/setting.js"></script>
 <script src="js/plugin.js"></script>

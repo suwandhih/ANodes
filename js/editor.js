@@ -464,7 +464,10 @@
     if (!c) {
       aktif = null;
       terapkanRapi(false);
+      editor.contentEditable = 'false';
+      editor.dataset.placeholder = 'Pilih New untuk membuat catatan…';
       editor.innerHTML = '';
+      tandai(false);
       namaEl.textContent = '—';
       kataEl.textContent = '0 kata';
       statusNama.textContent = 'belum ada catatan';
@@ -473,6 +476,8 @@
       return;
     }
     aktif = c.id;
+    editor.contentEditable = 'true';
+    editor.dataset.placeholder = 'Tulis catatan di sini...';
     terapkanRapi(false);              // ganti catatan → kembali ke tulisan biasa
     editor.innerHTML = c.isi || '';
     namaEl.textContent = c.judul;
@@ -698,7 +703,7 @@
   }
 
   function buka(id) {
-    if (kotor) simpan(true);
+    if (kotor && !simpan(true)) return;
     ANodesStore.setAktif(id);
     tampilkan(ANodesStore.ambil(id));
     editor.focus();
@@ -721,15 +726,17 @@
     const isi = rapikanHtml(mentah);
     const judul = judulEditor();
     const kat = katSelect.value === '__baru__' ? undefined : katSelect.value;
-    ANodesStore.simpan(aktif, judul, isi, kat);
-    // ☁️ K77: beri tahu sinkron bahwa catatan berubah (kalau sinkron diaktifkan)
-    if (window.ANodesSinkron) window.ANodesSinkron.tandaiBerubah('anodes-catatan-v1');
+    if (!ANodesStore.simpan(aktif, judul, isi, kat)) {
+      toast('Gagal menyimpan. Periksa ruang penyimpanan perangkat.');
+      return false;
+    }
     namaEl.textContent = judul;
     statusNama.textContent = judul;
     kataEl.textContent = hitungKata(isi) + ' kata';
     tandai(false);
     renderDaftar();
     if (!diam) toast('Tersimpan ' + jam());
+    return true;
   }
 
   function autoSimpan() {
@@ -745,16 +752,18 @@
     timerRiwayat = setTimeout(catatRiwayat, 450);
   }
   function baru() {
-    if (kotor) simpan(true);
+    if (kotor && !simpan(true)) return;
     const kat = filterSel.value || undefined;
     const c = ANodesStore.baru(kat);
+    if (!c) { toast('Catatan baru gagal disimpan di perangkat.'); return; }
     tampilkan(c);
     editor.focus();
   }
 
   function hapus(id, judul) {
+    if (kotor && id !== aktif && !simpan(true)) return;
     if (!confirm('Hapus catatan "' + judul + '"?')) return;
-    ANodesStore.buang(id);
+    if (!ANodesStore.buang(id)) { toast('Penghapusan gagal disimpan di perangkat.'); return; }
     tampilkan(ANodesStore.ambil(ANodesStore.aktifId()));
   }
 
@@ -1998,9 +2007,13 @@
                   nama.endsWith('.txt') ? 'teks' : 'json';
 
     if (jenis === 'json') {
-      const hasil = ANodesStore.impor(String(baca.result));
       fileImpor.value = '';
+      if (kotor && !simpan(true)) return;
+      const profil = window.ANodesSinkron.keadaan();
+      if (profil.akun && !confirm('Tambahkan cadangan ini ke akun ' + profil.email + '? Catatan yang dimasukkan akan ikut disinkronkan.')) return;
+      const hasil = ANodesStore.impor(String(baca.result));
       if (!hasil.ok) { toast('Gagal: ' + hasil.pesan); return; }
+      if (!aktif) tampilkan(ANodesStore.ambil(ANodesStore.aktifId()));
       isiKategori(); renderDaftar();
       toast('Impor cadangan berhasil — ' + hasil.pesan);
       return;
@@ -2422,8 +2435,11 @@
   }
   // ------------------------------------------------------------
   function eksporCatatan() {
-    if (kotor) simpan(true);
-    const isi = ANodesStore.ekspor();
+    const draf = kotor && !simpan(true) && aktif ? {
+      id: aktif, judul: judulEditor(), isi: rapikanHtml(bersihSemuaTanda(bersihTandaCari(editor.innerHTML))),
+      kategori: ANodesStore.ambil(aktif)?.kategori || 'Umum', waktu: Date.now(),
+    } : null;
+    const isi = ANodesStore.ekspor(draf);
     const blob = new Blob([isi], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2440,11 +2456,20 @@
   }
 
   const fileImpor = document.getElementById('file-impor');
+  let pemilihImpor;
   fileImpor.addEventListener('change', () => {
     const f = fileImpor.files && fileImpor.files[0];
     if (!f) return;
+    const tujuan = pemilihImpor;
     const baca = new FileReader();
-    baca.onload = () => imporBerkas(f, baca);
+    baca.onload = () => {
+      if (!tujuan || tujuan.profil !== ANodesStore.versiProfil() || tujuan.catatan !== aktif) {
+        fileImpor.value = '';
+        toast('Tujuan berubah. Pilih berkas lagi untuk mengimpor.');
+        return;
+      }
+      imporBerkas(f, baca);
+    };
     baca.onerror = () => { fileImpor.value = ''; toast('Gagal membaca berkas'); };
     baca.readAsText(f);
   });
@@ -2604,7 +2629,10 @@
     else if (aksi === 'baru') baru();
     else if (aksi === 'simpan') simpan(false);
     else if (aksi === 'hapus') hapusAktif();
-    else if (aksi === 'impor') fileImpor.click();
+    else if (aksi === 'impor') {
+      pemilihImpor = { profil: ANodesStore.versiProfil(), catatan: aktif };
+      fileImpor.click();
+    }
     else if (aksi === 'ekspor') eksporCatatan();
     else if (aksi === 'ekspor-md') eksporMD();
     else if (aksi === 'ekspor-txt') eksporTXT();
@@ -2619,111 +2647,57 @@
   }
 
   // ------------------------------------------------------------
-  // ☁️ K77 — Sinkron PC ⇄ HP (lewat Cloudflare Worker + Turso)
-  // ------------------------------------------------------------
   function bukaSinkron() {
-    const S = window.ANodesSinkron;
-    const modal = document.getElementById('modal-sinkron');
-    if (!modal) return;
-    if (!S) { toast('⚠️ Modul sinkron belum termuat'); return; }
+    document.getElementById('modal-sinkron').classList.add('buka');
+    document.getElementById('sk-tt').focus();
+  }
 
-    /* ⚠️ K77d (1 Nov 2026) — kolom “Alamat Worker” & “Kunci aplikasi” DIHAPUS
-       dari modal. Alamat + kunci sudah DITANAM di `js/sinkron.js` (`BAWAAN`),
-       jadi pengguna tidak perlu melihat/mengisinya lagi.
-       Kolom boleh tidak ada ⇒ semua akses WAJIB lewat penjaga `if (el)`. */
-    const elOtomatis = document.getElementById('sk-otomatis');
-    const elStatus = document.getElementById('sk-status');
-
-    const s = S.setel();
-    if (elOtomatis) elOtomatis.value = s.otomatis ? '1' : '0';
-
-    const t = S.terakhir();
-    if (elStatus) elStatus.textContent = t.pesan
-      ? (t.ok ? '✅ ' : '⚠️ ') + t.pesan
-      : (S.siap()
-          ? '✅ Sudah tersambung — tekan “Sinkron sekarang”.'
-          : '⚠️ Sambungan belum siap — periksa internet.');
-
-    // ⚠️ modal ANodes dibuka lewat kelas `.buka` (bukan atribut `hidden`)
-    modal.classList.add('buka');
-    setTimeout(() => { if (elOtomatis) elOtomatis.focus(); }, 60);
+  const sinkron = window.ANodesSinkron;
+  const modalSinkron = document.getElementById('modal-sinkron');
+  const sinkronEl = id => document.getElementById('sk-' + id);
+  function segarkanSinkron() {
+    const status = sinkron.keadaan();
+    const sibuk = status.status === 'busy' || status.status === 'checking';
+    sinkronEl('status').textContent = status.pesan;
+    sinkronEl('akun').textContent = status.email ? 'Akun: ' + status.email : 'Catatan lokal';
+    sinkronEl('tab').hidden = status.status !== 'embedded';
+    if (status.tabUrl) sinkronEl('tab').href = status.tabUrl;
+    sinkronEl('form').hidden = status.status !== 'signed_out';
+    sinkronEl('masuk').hidden = status.status !== 'signed_out';
+    sinkronEl('keluar').hidden = !status.akun;
+    sinkronEl('sekarang').hidden = status.status !== 'signed_in';
+    sinkronEl('uji').hidden = !['blocked', 'signed_out', 'signed_in'].includes(status.status);
+    sinkronEl('setelan').hidden = !status.akun;
+    sinkronEl('keluar').disabled = sibuk;
+    sinkronEl('otomatis').disabled = sibuk;
+    sinkronEl('otomatis').checked = status.otomatis ?? true;
   }
 
   function tutupSinkron() {
-    const modal = document.getElementById('modal-sinkron');
-    if (modal) modal.classList.remove('buka');
+    modalSinkron.classList.remove('buka');
+    document.getElementById('btn-file').focus();
   }
-
-  function simpanSetelSinkron() {
-    const S = window.ANodesSinkron;
-    if (!S) return null;
-    /* K77d: kolom alamat & kunci sudah dihapus dari modal ⇒ pakai nilai yang
-       sedang berlaku (dari `BAWAAN` / localStorage), jangan dibaca dari DOM. */
-    const kini = S.setel();
-    const elOtomatis = document.getElementById('sk-otomatis');
-    const s = S.simpanSetel({
-      alamat: kini.alamat,
-      kunci: kini.kunci,
-      otomatis: elOtomatis ? elOtomatis.value === '1' : kini.otomatis
-    });
-    S.hentikanOtomatis();
-    S.mulaiOtomatis();
-    return s;
-  }
-
-  (function pasangSinkron() {
-    const modal = document.getElementById('modal-sinkron');
-    if (!modal) return;
-    const elStatus = document.getElementById('sk-status');
-
-    document.getElementById('sk-tt').addEventListener('click', tutupSinkron);
-    document.getElementById('sk-tutup').addEventListener('click', tutupSinkron);
-    modal.addEventListener('click', (e) => { if (e.target === modal) tutupSinkron(); });
-
-    /* K77d: hanya “Sinkron otomatis” yang tersisa di modal.
-       Kolom alamat & kunci DIHAPUS (nilainya sudah ditanam di `BAWAAN`). */
-    const elOtomatis = document.getElementById('sk-otomatis');
-    if (elOtomatis) {
-      const simpan = () => {
-        const s = simpanSetelSinkron();
-        if (s && elStatus) elStatus.textContent = s.otomatis
-          ? '✅ Sinkron otomatis: YA — data dikirim tiap kali menyimpan.'
-          : '✅ Sinkron otomatis: TIDAK — hanya lewat tombol.';
-      };
-      elOtomatis.addEventListener('input', simpan);
-      elOtomatis.addEventListener('change', simpan);
-    }
-
-    document.getElementById('sk-uji').addEventListener('click', async () => {
-      simpanSetelSinkron();
-      elStatus.textContent = '⏳ Menguji sambungan…';
-      const h = await window.ANodesSinkron.uji();
-      elStatus.textContent = (h.ok ? '✅ ' : '⚠️ ') + h.pesan;
-    });
-
-    document.getElementById('sk-sekarang').addEventListener('click', async () => {
-      simpanSetelSinkron();
-      elStatus.textContent = '⏳ Menyinkronkan…';
-      const h = await window.ANodesSinkron.sekarang();
-      elStatus.textContent = (h.ok ? '✅ ' : '⚠️ ') + h.pesan;
-      if (h.ok) {
-        // muat ulang tampilan supaya catatan hasil sinkron langsung terlihat
-        try {
-          const idAktif = ANodesStore.aktifId();
-          const c = ANodesStore.ambil(idAktif);
-          if (c) tampilkan(c);
-          renderDaftar();
-        } catch (e) {}
-      }
-    });
-  })();
+  sinkronEl('tt').addEventListener('click', tutupSinkron);
+  sinkronEl('tutup').addEventListener('click', tutupSinkron);
+  modalSinkron.addEventListener('click', e => { if (e.target === modalSinkron) tutupSinkron(); });
+  modalSinkron.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSinkron(); });
+  sinkronEl('form').addEventListener('submit', e => { if (kotor && !simpan(true)) e.preventDefault(); });
+  sinkronEl('tab').addEventListener('click', e => { if (kotor && !simpan(true)) e.preventDefault(); });
+  sinkronEl('uji').addEventListener('click', () => void sinkron.periksa());
+  sinkronEl('keluar').addEventListener('click', () => void sinkron.keluar());
+  sinkronEl('sekarang').addEventListener('click', () => void sinkron.sekarang());
+  sinkronEl('otomatis').addEventListener('change', e => sinkron.setOtomatis(e.target.checked));
+  window.addEventListener('anodes-sinkron-status', segarkanSinkron);
+  segarkanSinkron();
 
   document.getElementById('btn-tutup-daftar').addEventListener('click', () => terapkanDaftar(false));
 
   // 📖 tombol “Rapi” di bar info (16 Sep 2026) — lihat terapkanRapi()
   if (btnRapi) btnRapi.addEventListener('click', () => terapkanRapi(!modeRapi));
 
-  window.addEventListener('beforeunload', () => { if (kotor) simpan(true); });
+  window.addEventListener('beforeunload', e => {
+    if (kotor && !simpan(true)) { e.preventDefault(); e.returnValue = true; }
+  });
 
   // HP: simpan juga saat pindah tab / aplikasi ke belakang
   document.addEventListener('visibilitychange', () => {
@@ -3144,38 +3118,18 @@
     get paketTeks() { return paket ? paket.nama : null; }
   };
 
-  /* ------------------------------------------------------------
-     K77i (1 Nov 2026) — TAMPILAN IKUT SEGAR SESUDAH SINKRON MASUK
-     ------------------------------------------------------------
-     ⚠️ CACAT YANG DIPERBAIKI: `js/sinkron.js → ambil()` sudah menulis hasil
-     gabung ke localStorage dan mengirim event `anodes-sinkron-masuk`, TETAPI
-     TIDAK ADA yang mendengarkan. Terukur di APK: localStorage berisi 1 catatan
-     asli ("Melakukan lebih dari diminta…"), layar tetap menampilkan catatan
-     contoh "Selamat datang di ANodes" ⇒ pengguna mengira sinkron GAGAL,
-     padahal datanya sudah masuk. Catatan baru hanya muncul setelah app dibuka ulang.
-
-     Aturan: JANGAN menyegarkan kalau pengguna sedang mengetik (`kotor`) —
-     simpan dulu, baru gambar ulang, supaya tulisan tidak hilang.
-     ------------------------------------------------------------ */
+  // Sinkron menyimpan draf pada profil asal sebelum mengganti isi store.
   function muatUlangCatatan() {
-    if (kotor) simpan(true);
-    // ⚠️ WAJIB: ANodesStore menyimpan salinan di MEMORI (`let data`).
-    //    Tanpa muatUlang(), localStorage yang baru ditulis sinkron tidak terbaca.
-    if (typeof ANodesStore.muatUlang === 'function') ANodesStore.muatUlang();
-    let id = ANodesStore.aktifId();
-    if (!ANodesStore.ambil(id)) {
-      const semua = ANodesStore.daftar();
-      if (!semua.length) return;
-      id = semua[0].id;
-      ANodesStore.setAktif(id);
-    }
-    aktif = id;
-    tampilkan(ANodesStore.ambil(id));
+    clearTimeout(timerAuto);
+    clearTimeout(timerRiwayat);
+    cariIsiTutup(true);
+    riwayat = [];
+    riwayatIdx = -1;
+    tampilkan(ANodesStore.ambil(ANodesStore.aktifId()));
+    renderDaftar();
   }
 
-  window.addEventListener('anodes-sinkron-masuk', () => {
-    try { muatUlangCatatan(); } catch (e) {}
-  });
+  window.addEventListener('anodes-sinkron-masuk', muatUlangCatatan);
 
   // ------------------------------------------------------------
   // start
@@ -3187,8 +3141,11 @@
   // kalau belum ada catatan sama sekali, buatkan satu supaya bisa langsung tulis
   if (!ANodesStore.ambil(aktif)) {
     if (!ANodesStore.daftar().length) ANodesStore.baru();
-    ANodesStore.setAktif(ANodesStore.daftar()[0].id);
     aktif = ANodesStore.aktifId();
   }
   tampilkan(ANodesStore.ambil(aktif));
+  sinkron.mulai(() => {
+    clearTimeout(timerAuto);
+    return !kotor || simpan(true);
+  });
 })();

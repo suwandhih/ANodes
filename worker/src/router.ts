@@ -78,7 +78,11 @@ export async function handle(req: Request, url: URL, dependencies: Dependencies 
     if (pathname === `${PREFIX}/auth/keluar`) {
       const body = await readJson(req, 256);
       if (!object(body) || !exact(body, [])) throw invalid();
-      if (sessionToken) await db.revoke(await context(sessionToken));
+      if (sessionToken) {
+        const account = req.headers.get('x-anodes-account');
+        const result = await db.revoke(await context(sessionToken), account);
+        if (result === 'account_changed') throw new ApiError(409, 'account_changed', 'Akun berubah. Sesi lain tidak ditutup.');
+      }
       return reply(204, undefined, { 'Set-Cookie': cookie(SESSION_COOKIE, '', 0) });
     }
 
@@ -90,7 +94,12 @@ export async function handle(req: Request, url: URL, dependencies: Dependencies 
 
     if (!sessionToken) throw signIn();
     if (pathname === `${PREFIX}/catatan`) {
-      const page = await db.page(await context(sessionToken), account => pageQuery(searchParams, key, account));
+      const page = await db.page(await context(sessionToken), account => {
+        if (req.headers.get('x-anodes-account') !== account) {
+          throw new ApiError(409, 'account_changed', 'Akun berubah. Catatan tidak dibaca.');
+        }
+        return pageQuery(searchParams, key, account);
+      });
       if (!page) throw signIn();
       return reply(200, { data: page.data, nextCursor: page.last ? await cursorFor(key, page.account, page.last) : null });
     }

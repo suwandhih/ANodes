@@ -1,267 +1,222 @@
-/* ============================================================
-   ANodes — js/store.js
-   Penyimpanan catatan.
-   TAHAP 2: PERMANEN di localStorage (kunci `anodes-catatan-v1`).
-   Bekerja juga di Chrome Android (HP) saat dibuka lewat file://.
-   ============================================================ */
-
+/* Catatan lokal dan cache akun. Cache, versi hapus, dan antrean disimpan
+   dalam satu record per akun supaya perubahan lokal tidak terpisah dari antrean. */
 const ANodesStore = (() => {
   'use strict';
-
-  // dipasang juga ke window supaya bisa dipakai dari berkas plugin
-  // (const tidak otomatis muncul di window)
-
   const KUNCI = 'anodes-catatan-v1';
+  const kosong = () => ({ kategori: ['Umum'], catatan: [], aktifId: null, tertunda: [], hapus: [] });
+  const contoh = [
+    { id: 'awal-1', judul: 'Catatan Pertama', kategori: 'Umum', waktu: 0,
+      isi: '<h1>Selamat datang di ANodes</h1><p>Tulis apa saja di sini. Gunakan toolbar di atas untuk membuat <b>tebal</b>, <i>miring</i>, judul, dan daftar.</p><p>Catatan kini <b>tersimpan otomatis</b> di browser ini.</p>' },
+    { id: 'awal-2', judul: 'Rencana', kategori: 'Rencana', waktu: 0,
+      isi: '<h2>Rencana</h2><ul><li>Bangun kerangka (tahap 1)</li><li>Simpan permanen + auto-save (tahap 2)</li><li>Ketik cepat markdown (tahap 3)</li></ul>' },
+  ];
+  const lokal = () => window.ANodesPengguna?.kunci(KUNCI) ?? KUNCI;
+  const kunciAkun = akun => 'anodes-akun-v1:' + akun;
+  const polaId = /^[A-Za-z0-9_-]{1,128}$/;
+  const waktuSah = waktu => Number.isSafeInteger(waktu) && waktu >= 0 && waktu <= 8640000000000000;
+  const saring = isi => window.ANodesHtmlCatatan.saring(isi);
+  const idBaru = () => globalThis.crypto?.randomUUID?.() ?? 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  const catatanValid = c => c && typeof c.id === 'string' && typeof c.judul === 'string' && typeof c.isi === 'string' &&
+    (c.kategori == null || typeof c.kategori === 'string');
+  const bersih = c => ({ id: c.id, waktu: c.waktu, judul: c.judul, isi: saring(c.isi), kategori: c.kategori || 'Umum' });
+  const salin = d => ({ ...d, kategori: [...d.kategori], catatan: [...d.catatan], tertunda: [...d.tertunda], hapus: [...d.hapus] });
+  let kunci = lokal();
+  let akunAktif = null;
+  let versiProfil = 0;
+  let data = baca(kunci, true);
 
-  // ------------------------------------------------------------
-  // 👤 K100 (3 Nov 2026) — KUNCI PER EMAIL
-  // Data dipisah menurut email; lihat js/pengguna.js.
-  // ⚠️ Kalau ANodesPengguna belum ada (mis. diuji tanpa berkas itu),
-  //    kunci kembali ke bentuk lama supaya aplikasi TETAP JALAN.
-  // ------------------------------------------------------------
-  function kunciData() {
-    const P = window.ANodesPengguna;
-    return (P && P.kunci) ? P.kunci(KUNCI) : KUNCI;
-  }
-
-
-  // --- bentuk data ---
-  // { kategori: ['Umum', ...], catatan: [{id, judul, isi, kategori, waktu}], aktifId }
-  let data = { kategori: ['Umum'], catatan: [], aktifId: null };
-
-  // ------------------------------------------------------------
-  // simpan / muat dari localStorage
-  // ------------------------------------------------------------
-  function tulis() {
+  function baca(key, offline) {
+    const d = kosong();
     try {
-      localStorage.setItem(kunciData(), JSON.stringify(data));
-      return true;
+      const mentah = localStorage.getItem(key);
+      if (mentah === null && offline) return { ...d, kategori: ['Umum', 'Rencana'], catatan: [...contoh], aktifId: 'awal-1' };
+      if (mentah === null) return d;
+      const isi = JSON.parse(mentah);
+      if (!Array.isArray(isi?.catatan)) throw new Error('Invalid local data');
+      d.kategori = Array.isArray(isi.kategori) ? isi.kategori.filter(k => typeof k === 'string') : d.kategori;
+      if (!d.kategori.length) d.kategori = ['Umum'];
+      d.catatan = isi.catatan.filter(catatanValid).map(c => bersih({ ...c, waktu: waktuSah(c.waktu) ? c.waktu : Date.now() }));
+      d.kategori = [...new Set([...d.kategori, ...d.catatan.map(c => c.kategori)])];
+      d.aktifId = d.catatan.some(c => c.id === isi.aktifId) ? isi.aktifId : d.catatan[0]?.id ?? null;
+      if (!offline) {
+        d.tertunda = Array.isArray(isi.tertunda) ? isi.tertunda.filter(id => typeof id === 'string' && polaId.test(id)) : [];
+        d.hapus = Array.isArray(isi.hapus) ? isi.hapus.filter(h => h?.hapus === true && typeof h.id === 'string' && polaId.test(h.id) && waktuSah(h.waktu)) : [];
+      }
     } catch (e) {
-      // localStorage penuh / diblokir
-      console.warn('ANodes: gagal menyimpan', e);
-      return false;
+      if (!offline) throw e; // Jangan timpa cache/antrean akun yang tidak bisa dibaca.
     }
+    return d;
   }
 
-  function muat() {
-    let mentah = null;
-    try { mentah = localStorage.getItem(kunciData()); } catch (e) { mentah = null; }
+  function tulis(d, berubah = []) {
+    if (akunAktif && berubah.length) d.tertunda = [...new Set([...d.tertunda, ...berubah])];
+    try { localStorage.setItem(kunci, JSON.stringify(d)); } catch { return false; }
+    data = d;
+    if (akunAktif && berubah.length) window.ANodesSinkron?.tandaiBerubah(KUNCI);
+    return true;
+  }
 
-    if (mentah) {
-      try {
-        const d = JSON.parse(mentah);
-        if (d && Array.isArray(d.catatan)) {
-          data = {
-            kategori: Array.isArray(d.kategori) && d.kategori.length ? d.kategori : ['Umum'],
-            catatan: d.catatan,
-            aktifId: d.aktifId || (d.catatan[0] ? d.catatan[0].id : null)
-          };
-          rapikan();
-          return;
+  function bukaProfil(akun) {
+    const key = akun ? kunciAkun(akun) : lokal();
+    const d = baca(key, !akun);
+    akunAktif = akun;
+    kunci = key;
+    data = d;
+    versiProfil++;
+  }
+
+  function antrean(d = data) {
+    const ids = new Set(d.tertunda);
+    return [
+      ...d.catatan.filter(c => ids.has(c.id)).map(c => ({ id: c.id, waktu: c.waktu, hapus: false, judul: c.judul, isi: c.isi, kategori: c.kategori })),
+      ...d.hapus.filter(h => ids.has(h.id)),
+    ];
+  }
+  const sama = (a, b) => a && b && a.id === b.id && a.waktu === b.waktu && a.hapus === b.hapus &&
+    a.judul === b.judul && a.isi === b.isi && a.kategori === b.kategori;
+
+  function terima(akun, baris) {
+    if (akunAktif !== akun) return null;
+    const catatan = new Map(data.catatan.map(c => [c.id, c]));
+    const hapus = new Map(data.hapus.map(h => [h.id, h]));
+    const tertunda = new Map(antrean().map(c => [c.id, c]));
+    const kategori = new Set(data.kategori);
+    let berubah = false;
+    let konflik = 0;
+    for (const mentah of baris) {
+      const c = mentah.hapus ? mentah : { ...bersih(mentah), hapus: false };
+      const l = catatan.get(c.id);
+      const h = hapus.get(c.id);
+      const p = tertunda.get(c.id);
+      if (h && (!c.hapus || h.waktu > c.waktu) || !c.hapus && l && l.waktu > c.waktu) continue;
+      if (p) {
+        if (!sama(p, c) && !p.hapus) {
+          const id = idBaru();
+          // Salinan pemulihan tetap lokal, sampai pengguna menyuntingnya sendiri.
+          catatan.set(id, { ...l, id, judul: l.judul + ' (salinan lokal)' });
+          konflik++;
         }
-      } catch (e) { /* data rusak -> pakai contoh */ }
+        tertunda.delete(c.id);
+      }
+      if (c.hapus) {
+        if (catatan.delete(c.id) || !h || h.waktu !== c.waktu || p) berubah = true;
+        hapus.set(c.id, c);
+      } else {
+        if (!sama(l && { ...l, hapus: false }, c) || p) berubah = true;
+        const { hapus: _hapus, ...aktif } = c;
+        catatan.set(c.id, aktif);
+        kategori.add(c.kategori);
+      }
     }
-
-    // pertama kali: isi contoh
-    // ⚠️ K77c (1 Nov 2026) — `waktu` catatan contoh WAJIB **0**, bukan `Date.now()`.
-    //    Sebab: perangkat BARU (HP / profil Chrome baru) membuat catatan contoh ini
-    //    dengan waktu = SEKARANG. Saat sinkron, `gabungCatatan()` memakai aturan
-    //    “yang `waktu`-nya lebih baru MENANG” ⇒ catatan CONTOH menimpa catatan
-    //    ASLI pengguna di server (terukur: `masuk 0 · keluar 2` ⇒ data pengguna hilang).
-    //    Dengan `waktu: 0`, catatan contoh SELALU kalah ⇒ catatan server yang menang.
-    data = {
-      kategori: ['Umum', 'Rencana'],
-      catatan: [
-        {
-          id: 'awal-1',
-          judul: 'Catatan Pertama',
-          kategori: 'Umum',
-          waktu: 0,
-          isi: '<h1>Selamat datang di ANodes</h1>' +
-               '<p>Tulis apa saja di sini. Gunakan toolbar di atas untuk membuat ' +
-               '<b>tebal</b>, <i>miring</i>, judul, dan daftar.</p>' +
-               '<p>Catatan kini <b>tersimpan otomatis</b> di browser ini.</p>'
-        },
-        {
-          id: 'awal-2',
-          judul: 'Rencana',
-          kategori: 'Rencana',
-          waktu: 0,
-          isi: '<h2>Rencana</h2>' +
-               '<ul><li>Bangun kerangka (tahap 1)</li>' +
-               '<li>Simpan permanen + auto-save (tahap 2)</li>' +
-               '<li>Ketik cepat markdown (tahap 3)</li></ul>'
-        }
-      ],
-      aktifId: 'awal-1'
-    };
-    tulis();
+    if (!berubah) return { berubah: false, konflik: 0 };
+    const catatanBaru = [...catatan.values()];
+    const aktifId = catatan.has(data.aktifId) ? data.aktifId : catatanBaru[0]?.id ?? null;
+    if (!tulis({ catatan: catatanBaru, hapus: [...hapus.values()], tertunda: [...tertunda.keys()], kategori: [...kategori], aktifId })) return null;
+    return { berubah, konflik };
   }
 
-  // pastikan tiap catatan punya kategori & waktu yang sah
-  function rapikan() {
-    const setKat = new Set(data.kategori);
-    data.catatan.forEach(c => {
-      if (!c.kategori) c.kategori = 'Umum';
-      /* ⚠️ K77f (1 Nov 2026) — `waktu: 0` itu SAH (catatan contoh, lihat K77c).
-         Dulu ditulis `if (!c.waktu)` ⇒ angka 0 dianggap kosong ⇒ diganti `Date.now()`
-         ⇒ catatan CONTOH menang saat sinkron & menimpa catatan asli di server.
-         Terukur: APK baru memasang → `awal-1`/`awal-2` ber-`waktu` = sekarang. */
-      if (c.waktu == null || c.waktu === '') c.waktu = Date.now();
-      setKat.add(c.kategori);
-    });
-    data.kategori = [...setKat];
+  function akui(akun, terkirim) {
+    if (akunAktif !== akun) return false;
+    const diakui = new Map(terkirim.map(c => [c.id, c]));
+    const d = { ...data, tertunda: antrean().filter(c => !sama(c, diakui.get(c.id))).map(c => c.id) };
+    return d.tertunda.length === data.tertunda.length || tulis(d);
   }
-
-  muat();
-
-  // ------------------------------------------------------------
-  const idBaru = () => 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
 
   return {
-    /* 🆕 K77i (1 Nov 2026) — BACA ULANG localStorage KE MEMORI.
-       ⚠️ CACAT YANG DIPERBAIKI: `js/sinkron.js → ambil()` menulis hasil gabung
-       LANGSUNG ke localStorage, sedangkan `ANodesStore` menyimpan salinan di
-       variabel `data` (memori). Tanpa `muatUlang()`, layar tetap menampilkan
-       keadaan LAMA walau localStorage sudah berisi catatan baru — terukur di
-       APK: localStorage 1 catatan asli, layar masih "Selamat datang di ANodes".
-       Dipakai `js/editor.js → muatUlangCatatan()` saat event
-       `anodes-sinkron-masuk` diterima. */
-    muatUlang() {
-      muat();
-      return data.catatan.length;
-    },
-
-    // ---------- daftar & kategori ----------
-    daftar() {
-      return data.catatan.map(c => ({
-        id: c.id, judul: c.judul, isi: c.isi,
-        kategori: c.kategori, waktu: c.waktu
-      }));
-    },
-
-    daftarKategori() { return data.kategori.slice(); },
-
-    /** buat kategori baru (kalau belum ada) */
+    bukaProfil, terima, antrean, akui, versiProfil: () => versiProfil,
+    muatUlang() { bukaProfil(akunAktif); return data.catatan.length; },
+    daftar: () => data.catatan.map(c => ({ ...c })),
+    daftarKategori: () => data.kategori.slice(),
     tambahKategori(nama) {
       nama = (nama || '').trim();
       if (!nama) return false;
-      if (!data.kategori.includes(nama)) data.kategori.push(nama);
-      tulis();
-      return true;
+      return data.kategori.includes(nama) || tulis({ ...data, kategori: [...data.kategori, nama] });
     },
-
-    // ---------- ambil / pilih ----------
-    ambil(id) { return data.catatan.find(c => c.id === id) || null; },
-    aktifId() { return data.aktifId; },
-
+    ambil(id) { const c = data.catatan.find(c => c.id === id); return c ? { ...c } : null; },
+    aktifId: () => data.aktifId,
     setAktif(id) {
-      if (data.catatan.some(c => c.id === id)) {
-        data.aktifId = id;
-        tulis();
-      }
+      if (data.catatan.some(c => c.id === id)) tulis({ ...data, aktifId: id });
       return data.aktifId;
     },
-
-    // ---------- buat / simpan / hapus ----------
-    baru(kategori) {
-      kategori = kategori || (data.kategori[0] || 'Umum');
-      const c = {
-        id: idBaru(), judul: 'Catatan Baru',
-        isi: '<p></p>', kategori, waktu: Date.now()
-      };
-      data.catatan.unshift(c);
-      data.aktifId = c.id;
-      if (!data.kategori.includes(kategori)) data.kategori.push(kategori);
-      tulis();
-      return c;
+    baru(kategori = data.kategori[0] || 'Umum') {
+      const c = { id: idBaru(), judul: 'Catatan Baru', isi: '<p></p>', kategori, waktu: Date.now() };
+      const d = salin(data);
+      d.catatan.unshift(c);
+      d.aktifId = c.id;
+      if (!d.kategori.includes(kategori)) d.kategori.push(kategori);
+      return tulis(d, [c.id]) ? { ...c } : null;
     },
-
     simpan(id, judul, isi, kategori) {
-      const c = data.catatan.find(x => x.id === id);
-      if (!c) return false;
-      c.judul = judul || 'Tanpa Judul';
-      c.isi = isi;
-      if (kategori) c.kategori = kategori;
-      c.waktu = Date.now();
-      if (kategori && !data.kategori.includes(kategori)) data.kategori.push(kategori);
-      return tulis();
+      const lama = data.catatan.find(c => c.id === id);
+      if (!lama) return false;
+      judul ||= 'Tanpa Judul';
+      isi = saring(isi);
+      kategori ||= lama.kategori;
+      if (lama.judul === judul && lama.isi === isi && lama.kategori === kategori) return true;
+      const c = { ...lama, judul, isi, kategori, waktu: Math.max(Date.now(), (lama.waktu || 0) + 1) };
+      const d = salin(data);
+      d.catatan[d.catatan.indexOf(lama)] = c;
+      if (!d.kategori.includes(kategori)) d.kategori.push(kategori);
+      return tulis(d, [id]);
     },
-
     buang(id) {
-      const i = data.catatan.findIndex(c => c.id === id);
-      if (i === -1) return false;
-      data.catatan.splice(i, 1);
-      if (data.aktifId === id) {
-        data.aktifId = data.catatan[0] ? data.catatan[0].id : null;
-      }
-      tulis();
-      /* ⚠️ K77h (1 Nov 2026) — CATAT PENGHAPUSAN supaya tidak hidup lagi.
-         Terukur: hapus catatan di PC → sinkron → catatan itu KEMBALI dari server
-         (gabung bersifat MENAMBAH saja). `ANodesSinkron.catatHapus()` menulis
-         tombstone yang ikut disinkronkan. */
-      try {
-        if (window.ANodesSinkron && typeof window.ANodesSinkron.catatHapus === 'function') {
-          window.ANodesSinkron.catatHapus(id);
-        }
-      } catch (e) {}
-      return true;
-    },
-
-    /** pindahkan catatan ke kategori lain */
-    pindahKategori(id, kategori) {
-      const c = data.catatan.find(x => x.id === id);
+      const c = data.catatan.find(c => c.id === id);
       if (!c) return false;
-      c.kategori = kategori;
-      if (!data.kategori.includes(kategori)) data.kategori.push(kategori);
-      tulis();
-      return true;
+      const d = salin(data);
+      d.catatan = d.catatan.filter(n => n !== c);
+      if (d.aktifId === id) d.aktifId = d.catatan[0]?.id ?? null;
+      if (akunAktif) d.hapus.push({ id, waktu: Math.max(Date.now(), c.waktu + 1), hapus: true });
+      return tulis(d, [id]);
     },
-
-    // ---------- pencarian ----------
+    pindahKategori(id, kategori) {
+      const c = this.ambil(id);
+      return c ? this.simpan(id, c.judul, c.isi, kategori) : false;
+    },
     cari(teks) {
       const q = (teks || '').toLowerCase().trim();
       if (!q) return this.daftar();
+      const tmp = document.createElement('template');
       return this.daftar().filter(c => {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = c.isi || '';
-        const t = (tmp.textContent || '').toLowerCase();
-        return c.judul.toLowerCase().includes(q) || t.includes(q);
+        tmp.innerHTML = c.isi;
+        return c.judul.toLowerCase().includes(q) || tmp.content.textContent.toLowerCase().includes(q);
       });
     },
-
-    // ---------- ekspor / impor (cadangan) ----------
-    ekspor() {
-      return JSON.stringify({ app: 'ANodes', versi: 2, dibuat: Date.now(), ...data }, null, 2);
+    ekspor(draf) {
+      const { kategori, catatan, aktifId } = data;
+      const isi = draf ? catatan.map(c => c.id === draf.id ? bersih(draf) : c) : catatan;
+      return JSON.stringify({ app: 'ANodes', versi: 2, dibuat: Date.now(), kategori, catatan: isi, aktifId }, null, 2);
     },
-
-    impor(jsonTeks) {
+    impor(teks) {
       try {
-        const d = JSON.parse(jsonTeks);
-        if (!d || !Array.isArray(d.catatan)) return { ok: false, pesan: 'Format tidak dikenali' };
-        // gabung: buang id yang bentrok
-        const ada = new Set(data.catatan.map(c => c.id));
-        let masuk = 0;
-        d.catatan.forEach(c => {
-          if (!c.id || ada.has(c.id)) c.id = idBaru();
-          if (!c.kategori) c.kategori = 'Umum';
-          if (!c.waktu) c.waktu = Date.now();
-          data.catatan.push(c);
-          ada.add(c.id);
-          masuk++;
-        });
-        if (Array.isArray(d.kategori)) {
-          d.kategori.forEach(k => { if (!data.kategori.includes(k)) data.kategori.push(k); });
+        const masuk = JSON.parse(teks);
+        if (!Array.isArray(masuk?.catatan) || !masuk.catatan.every(c => c && typeof c.judul === 'string' && typeof c.isi === 'string' &&
+          (c.kategori == null || typeof c.kategori === 'string'))) return { ok: false, pesan: 'Format cadangan tidak dikenali' };
+        const d = salin(data);
+        const kategori = new Set(d.kategori);
+        const ids = new Map(d.catatan.map(c => [c.id, c]));
+        for (const h of d.hapus) ids.set(h.id, h);
+        const berubah = [];
+        for (const mentah of masuk.catatan) {
+          const lama = contoh.find(c => c.id === mentah.id);
+          if (akunAktif && lama && (mentah.waktu === 0 || (lama.judul === mentah.judul && lama.isi === mentah.isi))) continue;
+          const c = bersih({ ...mentah, kategori: mentah.kategori || 'Umum', waktu: waktuSah(mentah.waktu) && mentah.waktu > 0 ? mentah.waktu : Date.now() });
+          const ada = ids.get(c.id);
+          if (d.catatan.some(n => n.judul === c.judul && n.isi === c.isi && n.kategori === c.kategori)) continue;
+          // Cadangan akun menggunakan ID baru, termasuk jika catatan yang bentrok
+          // belum sempat terunduh atau sudah dihapus di perangkat lain.
+          if (akunAktif || typeof c.id !== 'string' || !polaId.test(c.id) || ada) c.id = idBaru();
+          ids.set(c.id, c);
+          d.catatan.push(c);
+          kategori.add(c.kategori);
+          berubah.push(c.id);
         }
-        rapikan();
-        tulis();
-        return { ok: true, pesan: masuk + ' catatan dimasukkan', masuk };
-      } catch (e) {
-        return { ok: false, pesan: 'Berkas tidak bisa dibaca' };
-      }
-    }
+        if (Array.isArray(masuk.kategori)) for (const k of masuk.kategori) if (typeof k === 'string' && k) kategori.add(k);
+        d.kategori = [...kategori];
+        d.aktifId ||= d.catatan[0]?.id ?? null;
+        if (!tulis(d, berubah)) return { ok: false, pesan: 'Ruang penyimpanan perangkat tidak cukup atau tidak dapat diakses' };
+        return { ok: true, pesan: berubah.length + ' catatan dimasukkan', masuk: berubah.length };
+      } catch { return { ok: false, pesan: 'Berkas cadangan tidak bisa dibaca' }; }
+    },
   };
 })();
-
-// supaya bisa dipanggil dari berkas plugin (const tidak otomatis ada di window)
 window.ANodesStore = ANodesStore;

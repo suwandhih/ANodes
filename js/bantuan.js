@@ -152,9 +152,9 @@ window.ANodesBantuan = (function () {
 
       + h('☁️ Sinkron & banyak pemakai')
       + ul([
-        'Buka `File ▼ → ☁️ Sinkron…` lalu tekan <b>☁️ Sinkron sekarang</b>. Tidak ada yang perlu diisi.',
-        'Bila dipakai beberapa orang, tiap orang memakai **email sendiri** saat pertama membuka ANodes — data tiap email terpisah.',
-        'Ganti email lewat `File ▼ → 👤 Pengguna…`.',
+        'Di situs yang sudah diaktifkan, buka `File ▼ → ☁️ Sinkron…` di tab tersendiri lalu pilih <b>Masuk dengan email</b>. Hanya email undangan yang bisa masuk.',
+        'Catatan akun terpisah dari catatan lokal. Untuk membawanya ke akun, ekspor cadangan JSON dari profil lokal, lalu impor setelah masuk.',
+        'Menu `👤 Pengguna…` mengatur profil perangkat, bukan akun sinkronisasi.',
       ])
 
       + h('💡 Bila ada yang aneh')
@@ -465,7 +465,7 @@ window.ANodesBantuan = (function () {
       ])
 
       + h('📝 Catatan per bookmark')
-      + p('Tiap bookmark bisa diberi satu baris catatan (mis. topiknya). Bookmark ikut tersinkron bila ☁️ Sinkron aktif.')
+      + p('Tiap bookmark bisa diberi satu baris catatan (mis. topiknya). Bookmark disimpan di perangkat ini.')
     );
   }
 
@@ -493,7 +493,7 @@ window.ANodesBantuan = (function () {
       ])
 
       + h('💾 Menyimpan & sinkron')
-      + p('Tanda “sudah dibaca” disimpan di perangkat Anda dan ikut tersinkron bila ☁️ Sinkron aktif — jadi kemajuan di PC dan HP bisa menyatu.')
+      + p('Tanda “sudah dibaca” disimpan di perangkat Anda dan tidak ikut disinkronkan.')
 
       + h('🔙 Kembali')
       + p('`🏠` mengembalikan Anda ke <b>halaman baca Alkitab</b> (bukan catatan) — karena halaman ini biasanya dibuka dari sana lewat tombol `📅` di navbar.')

@@ -77,9 +77,12 @@ export function storage(transaction: Transaction) {
       return true;
     }),
     session: (ctx: Context) => transaction('read', q => activeSession(q, ctx)),
-    revoke: (ctx: Context) => transaction('write', async q => {
+    revoke: (ctx: Context, expectedAccount: string | null) => transaction('write', async q => {
+      const session = await activeSession(q, ctx);
+      if (session && session.accountId !== expectedAccount) return 'account_changed';
       await q.execute(stmt(`UPDATE anodes_v1_session SET revoked_at = ?
         WHERE token_hash = ? AND origin = ? AND revoked_at IS NULL`, ctx.now, ctx.hash, ctx.origin));
+      return 'revoked';
     }),
     page: (ctx: Context, paginate: (account: string) => Promise<{ after: string; limit: number }>) =>
       transaction('read', async q => {

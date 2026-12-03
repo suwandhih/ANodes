@@ -247,9 +247,8 @@ window.ANodesPengguna = (function () {
           '<div id="pu-pesan" class="pu-pesan"></div>' +
           '<div id="pu-daftar" class="pu-daftar"></div>' +
           '<p class="pu-ket pu-ket-kecil">' +
-            'Catatan: pemisahan ini hanya menyimpan data di perangkat ini (dan di server ' +
-            'sinkron bila dipakai). Tidak ada kata sandi — ini untuk memisahkan data, ' +
-            'bukan mengamankannya.' +
+            'Ini hanya label profil di perangkat ini, bukan akun sinkronisasi dan bukan pengaman data. ' +
+            'Untuk masuk ke akun undangan, gunakan File → Sinkron…' +
           '</p>' +
         '</div>' +
         '<div class="m-kaki">' +
@@ -296,19 +295,23 @@ window.ANodesPengguna = (function () {
     if (!w) return;
     const daftar = daftarEmail();
     if (!daftar.length) { w.innerHTML = ''; return; }
-    w.innerHTML = '<div class="pu-daftar-judul">Sudah ada di perangkat ini:</div>' +
-      daftar.map(x =>
-        '<button class="pu-pilih" data-email="' + x.replace(/"/g, '&quot;') + '"' +
-        (x === emailAktif ? ' disabled' : '') + '>' +
-        (x === emailAktif ? '✅ ' : '👤 ') + x + '</button>'
-      ).join('');
-    w.querySelectorAll('.pu-pilih').forEach(b => {
+    const judul = document.createElement('div');
+    judul.className = 'pu-daftar-judul';
+    judul.textContent = 'Sudah ada di perangkat ini:';
+    w.replaceChildren(judul);
+    for (const alamat of daftar) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pu-pilih';
+      b.disabled = alamat === emailAktif;
+      b.textContent = (b.disabled ? '✅ ' : '👤 ') + alamat;
       b.addEventListener('click', () => {
         const inp = document.getElementById('pu-email');
-        if (inp) inp.value = b.dataset.email;
-        pakai(b.dataset.email);
+        if (inp) inp.value = alamat;
+        pakai(alamat);
       });
-    });
+      w.append(b);
+    }
   }
 
   function buka() {

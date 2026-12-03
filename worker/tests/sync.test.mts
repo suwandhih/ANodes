@@ -107,8 +107,9 @@ async function fixture() {
     const session = cookies.find(line => line.startsWith(`${SESSION_COOKIE}=`));
     assert(session);
     assert.match(session, /; Max-Age=28800; Path=\/; Secure; HttpOnly; SameSite=Lax$/);
-    const headers = { Cookie: session.split(';')[0] };
-    const info = await (await request('/status', { headers }, origin)).json();
+    const cookie = { Cookie: session.split(';')[0] };
+    const info = await (await request('/status', { headers: cookie }, origin)).json();
+    const headers = { ...cookie, 'X-ANodes-Account': String(info.accountId) };
     assert.equal(info.status, 'signed_in');
     assert.equal(info.expiresAt, new Date(time + SESSION_MS).toISOString());
     return { headers, account: String(info.accountId), read: (query = '') => request(`/catatan${query}`, { headers }, origin),
@@ -176,6 +177,10 @@ test('unauthenticated, wrong-origin, wrong-account and revoked sessions cannot a
   const page = await (await a.read('?limit=1')).json();
   assert.equal(page.data[0].id, 'a-only');
   assert.equal((await b.read(`?cursor=${page.nextCursor}`)).status, 400);
+  const switched = { ...b.headers, 'X-ANodes-Account': a.account };
+  assert.equal((await f.request('/catatan', { headers: switched })).status, 409);
+  assert.equal((await f.request('/auth/keluar', post({}, switched))).status, 409);
+  assert.equal((await b.read()).status, 200);
   assert.deepEqual((await (await a.read(`?cursor=${page.nextCursor}&limit=1`)).json()).data, [note('same')]);
   assert.equal((await f.request('/catatan/batch', post({ data: [note('same')] }, { ...a.headers, Origin: 'null', 'X-ANodes-Account': a.account }))).status, 403);
   assert.equal((await f.request('/status', { headers: { ...a.headers, Origin: 'https://other.example' } })).status, 403);
