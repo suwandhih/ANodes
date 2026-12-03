@@ -9,15 +9,21 @@
 <title>ANodes — Catatan</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ruang-kerja.css">
 </head>
 <body>
 
-<!-- Seluruh aplikasi dibungkus: lebar tetap gaya HP, dipusatkan di PC -->
+<!-- Slot desktop di luar .app agar tidak terhitung sebagai halaman plugin. -->
+<aside class="ruang-panel" id="panel-rujukan" aria-labelledby="ruang-judul-rujukan" hidden>
+  <h2 class="ruang-judul" id="ruang-judul-rujukan">Rujukan</h2>
+</aside>
+
 <div class="app" id="app-utama">
 
 <!-- ===================== KEPALA HITAM ===================== -->
 <header class="kepala">
   <span class="merk"><span class="merk-teks">ANodes</span></span>  <span class="tahap">Tahap 5</span>
+  <span class="ruang-label-catatan">Catatan</span>
   <span class="titik" id="titik" title="Status simpan"></span>
   <span class="sp"></span>
   <span class="aksi">
@@ -103,7 +109,7 @@
   </aside>
 
   <!-- ---------- panel tengah: editor ---------- -->
-  <main class="main">
+  <main class="main" aria-label="Catatan">
     <div class="info">
       <b id="info-nama">—</b>
       <span class="info-pisah">·</span>
@@ -316,7 +322,8 @@
      • 🏠 (dulu “↑ kembali”) — hemat ruang, balik ke catatan.
      • 🔍 Cari — satu pintu untuk nama ayat DAN kata/kutipan
        (fungsi ⌨ KETIK + kotak cari disatukan).                        -->
-<div class="app halaman-alkitab" id="baca-alkitab" hidden>
+<div class="app halaman-alkitab" id="baca-alkitab" role="region" aria-label="Alkitab" hidden>
+  <h2 class="ruang-judul ruang-label-alkitab">Alkitab</h2>
 
   <!-- ============ K63 (23 Sep 2026) — NAVBAR BACA 2 BARIS ============
        Bapak: *“masuk ke alkitab menu di atas adalah [🏠][ 1 Samuel ▾ ] [📋 PILIH]
@@ -378,8 +385,16 @@
     <button id="bm-batal" class="bm-batal" title="Batal">✕</button>
   </div>
 
-  <div class="baca-isi" id="baca-isi"></div>
+  <div class="baca-isi" id="baca-isi" tabindex="0" role="region" aria-label="Isi bacaan"></div>
 </div>
+
+<aside class="ruang-panel" id="panel-buka-alkitab" aria-labelledby="ruang-judul-pembuka" hidden>
+  <h2 class="ruang-judul" id="ruang-judul-pembuka">Alkitab</h2>
+  <div class="ruang-pembuka">
+    <p>Baca Alkitab di samping Catatan.</p>
+    <button type="button" id="btn-ruang-alkitab" aria-controls="baca-alkitab">📖 Buka Alkitab</button>
+  </div>
+</aside>
 
 <!-- ================= HALAMAN KERJA AYAT TERKAIT (K31 — 15 Sep 2026) =================
      HALAMAN KE-3 (sejajar #app-utama & #baca-alkitab).
@@ -845,6 +860,7 @@
 <input type="file" id="file-impor" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden>
 
 <!-- plugin (keterangan) — dimuat lewat <script src>, JANGAN fetch (diblokir file://) -->
+<script src="js/ruang-kerja.js"></script>
 <script src="plugin/alkitab/plugin.js"></script>
 <script src="plugin/alkitab/alkitab.js"></script>
 <script src="plugin/alkitab/tampilan.js"></script>

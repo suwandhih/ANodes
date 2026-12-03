@@ -1,0 +1,74 @@
+/* Tampilan satu halaman tetap memakai --lebar-app dari base.css. */
+.ruang-panel[hidden],
+.ruang-label-catatan,
+.ruang-label-alkitab {
+  display: none;
+}
+
+/* Diaktifkan oleh pengendali pada 1240 CSS px, saat Catatan tampil. */
+body[data-ruang-lebar] {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(500px, 2.1fr) minmax(460px, 1.9fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  padding: max(10px, var(--sa-top)) 10px max(10px, var(--sa-bottom));
+}
+
+body[data-ruang-lebar] > :is(#panel-rujukan, #app-utama, #baca-alkitab, #panel-buka-alkitab) {
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius);
+}
+
+body[data-ruang-lebar] > #panel-rujukan { grid-column: 1; }
+body[data-ruang-lebar] > #app-utama { grid-column: 2; }
+body[data-ruang-lebar] > :is(#baca-alkitab, #panel-buka-alkitab) { grid-column: 3; }
+body[data-ruang-lebar] > .app { padding-block: 0; }
+
+.ruang-panel {
+  background: var(--putih);
+  box-shadow: 0 0 26px rgba(0, 0, 0, .18);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ruang-judul {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--kepala);
+  color: var(--putih);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body[data-ruang-lebar] .ruang-label-alkitab { display: block; }
+body[data-ruang-lebar] .ruang-label-catatan {
+  display: inline;
+  padding-inline: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body[data-ruang-lebar] :is(#editor, #baca-isi) { overscroll-behavior: contain; }
+body[data-ruang-lebar] :is(#editor, #baca-isi):focus-visible {
+  outline: 2px solid var(--kepala);
+  outline-offset: -2px;
+}
+
+.ruang-pembuka { padding: 16px 12px; }
+.ruang-pembuka p { margin: 0 0 12px; color: var(--teks2); }
+.ruang-pembuka button {
+  padding: 8px 12px;
+  border: 1px solid var(--kepala);
+  border-radius: 6px;
+  background: var(--kepala);
+  color: var(--putih);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ruang-pembuka button:hover { background: var(--kepala2); }

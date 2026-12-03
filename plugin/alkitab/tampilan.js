@@ -126,7 +126,6 @@
 
   const elKirim = () => document.getElementById('bar-kirim');
   const bacaHal = () => document.getElementById('baca-alkitab');
-  const utamaHal = () => document.getElementById('app-utama');
 
   function amanTeks(s) {
     return String(s == null ? '' : s)
@@ -262,7 +261,7 @@
     const diterima = window.ANodesEditor.terimaPaket({ teks: p.teks, nama: p.nama });
     if (diterima) {
       batalPilih();          // sekaligus menutup bar kirim
-      pindahKeCatatan();
+      window.ANodesRuang.bukaCatatan();
       pesanKecil('📋 Paket ' + p.nama + ' siap — klik di catatan, lalu [Tempel ⇩]');
     }
     return diterima;
@@ -275,13 +274,6 @@
       return;
     }
     simpanPaket();
-  }
-
-  // pastikan halaman catatan yang tampil (dipakai saat kirim & saat kembali)
-  function pindahKeCatatan() {
-    const b = bacaHal(), u = utamaHal();
-    if (b) b.hidden = true;
-    if (u) u.hidden = false;
   }
 
   // ------------------------------------------------------------
@@ -638,8 +630,7 @@
   // buka / kembali
   // ------------------------------------------------------------
   function pindahKeBaca() {
-    document.getElementById('app-utama').hidden = true;
-    document.getElementById('baca-alkitab').hidden = false;
+    window.ANodesRuang.bukaAlkitab();
   }
 
   function bukaAyatDariLink(ref, elemen, index, dariDalamBaca) {
@@ -716,15 +707,13 @@
         if (kembaliKeAsalCari()) { segarkanTombolKembali(); return; }
       } catch (e) { console.warn('ANodes: kembali ke bacaan sebelum cari gagal', e); }
     }
-    const b = bacaHal(), u = utamaHal();
-    if (b) b.hidden = true;
-    if (u) u.hidden = false;
-    // K20: pulihkan tempat menulis dulu (kursor & gulir), baru sorot tautan
+    const pulihkan = window.ANodesRuang.bukaCatatan();
+    // Jangan memulihkan posisi lama jika Catatan tetap bisa diedit bersama Alkitab.
     if (window.ANodesEditor && window.ANodesEditor.pulihPosisi) {
-      try { window.ANodesEditor.pulihPosisi(); } catch (e) {}
+      window.ANodesEditor.pulihPosisi(pulihkan);
     }
     const m = mesin();
-    if (m) m.kembaliKeCatatan();
+    if (m) m.kembaliKeCatatan(pulihkan);
   }
 
   // ↩ = kembalikan pasal yang dibuka sebelumnya
@@ -1627,9 +1616,12 @@
       document.body.dataset.siapEsc = '1';
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { tutupPilih(); tutupKetik(); }
-        const hal = document.getElementById('baca-alkitab');
-        if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'b' &&
-            hal && !hal.hidden) { e.preventDefault(); kembali(); }
+        if (!e.defaultPrevented && document.body.dataset.rekamPintas !== '1' &&
+            (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' &&
+            window.ANodesRuang.wilayahAktif() === 'alkitab') {
+          e.preventDefault();
+          kembali();
+        }
       });
     }
   }
@@ -1711,12 +1703,10 @@
           });
         } catch (err) {}
       }
-      // sembunyikan halaman asal (pola `pindahKeBaca()` — ia hanya menyembunyikan
-      //   `#app-utama`, jadi halaman lain seperti halaman Sejarah harus ditutup
-      //   di sini supaya tidak menumpuk dengan halaman baca).
+      // Catatan dan Alkitab diatur oleh ruang kerja. Tutup hanya halaman mandiri.
       const app = wadah.closest('.app');
-      if (app && app !== document.getElementById('baca-alkitab')) app.hidden = true;
-      bukaAyatDariLink(ref, null, 0, diDalamApp);
+      if (app && !diDalamApp) app.hidden = true;
+      bukaAyatDariLink(ref, null, 0, Boolean(wadah.closest('#baca-alkitab')));
     });
     return true;
   }

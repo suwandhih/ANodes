@@ -53,7 +53,6 @@ window.ANodesBantuan = (function () {
   // daftar halaman → id elemen + kunci bantuan
   // ------------------------------------------------------------
   const HALAMAN = [
-    ['baca-alkitab',        'alkitab'],
     ['kerja-ayat',          'kerja'],
     ['kamus-halaman',       'kamus'],
     ['penguat-halaman',     'penguat'],
@@ -650,6 +649,8 @@ window.ANodesBantuan = (function () {
     const mp = document.getElementById('modal-plugin');
     if (mp && mp.classList.contains('buka')) return 'plugin';
 
+    const wilayah = window.ANodesRuang.wilayahAktif();
+    if (wilayah) return wilayah;
     for (const [id, kunci] of HALAMAN) {
       const el = document.getElementById(id);
       if (el && !el.hidden) return kunci;

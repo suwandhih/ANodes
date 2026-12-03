@@ -1472,6 +1472,7 @@
   // Ctrl+S = simpan + toast.
   // Pintasan format (Ctrl+1, Ctrl+B, dst) bisa diganti user di ⚙ Pengaturan.
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || window.ANodesRuang.wilayahAktif() === 'alkitab') return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       simpan(false);
@@ -3056,11 +3057,8 @@
   }
 
   // kembali ke catatan: pulihkan kenangan tempat (kalau tidak ada → paling bawah)
-  function pulihPosisi() {
-    const utama = document.getElementById('app-utama');
-    const baca  = document.getElementById('baca-alkitab');
-    if (baca) baca.hidden = true;
-    if (utama) utama.hidden = false;
+  function pulihPosisi(pulihkan = window.ANodesRuang.bukaCatatan()) {
+    if (!pulihkan) { kenang = null; return false; }
 
     // kalau catatannya berganti, buka lagi catatan yang tadi
     if (kenang && kenang.id && kenang.id !== aktif) {

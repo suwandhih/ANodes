@@ -30,7 +30,7 @@
   --panel-kiri: 250px;
   --radius: 8px;
 
-  /* --- lebar aplikasi (gaya HP, dipakai di semua layar) --- */
+  /* --- lebar satu halaman (gaya HP) --- */
   --lebar-app: 480px;
 
   /* K79 (28 Okt 2026) — RUANG AMAN LAYAR (safe area).
@@ -62,7 +62,7 @@ body {
 }
 
 /* ============================================
-   WADAH APLIKASI — selalu selebar HP, di tengah.
+   WADAH APLIKASI — bawaan selebar HP, di tengah.
    Di HP asli (layar <= lebar-app) tampil penuh.
    ============================================ */
 .app {

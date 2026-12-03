@@ -585,12 +585,7 @@ window.ANodesAlkitab = (function () {
       bukaTanda(editor);
       editor.dataset.siapTandai = '';
     }
-    const hal = document.getElementById('baca-alkitab');
-    if (hal && !hal.hidden) {
-      hal.hidden = true;
-      const utama = document.getElementById('app-utama');
-      if (utama) utama.hidden = false;
-    }
+    window.ANodesRuang.tutupAlkitab();
     // paket yang belum ditempel ikut dibuang (baris ke-2 kembali jadi toolbar tulis)
     if (window.ANodesEditor && window.ANodesEditor.paketBuang) {
       try { window.ANodesEditor.paketBuang(); } catch (e) {}
@@ -751,7 +746,8 @@ window.ANodesAlkitab = (function () {
     };
   }
 
-  function kembaliKeCatatan() {
+  function kembaliKeCatatan(sorot = true) {
+    if (!sorot) { asal = null; return; }
     if (!asal) return;
     const editor = document.getElementById('editor');
     if (!editor) { asal = null; return; }

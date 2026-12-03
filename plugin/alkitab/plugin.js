@@ -80,7 +80,6 @@ window.ANodesPlug.push({
       siap: true, aksi: function () {
         const t = window.ANodesAlkitabTampilan;
         if (!t) return;
-        t.gambarPasal(1, 1);
         t.bukaHalaman();
       } },
 
