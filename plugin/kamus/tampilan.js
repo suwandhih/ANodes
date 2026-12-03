@@ -121,6 +121,11 @@ window.ANodesKamusTampilan = (function () {
   const mesin = () => window.ANodesKamus;
   const adaData = () => { const m = mesin(); return !!m && m.siap(); };
   const halaman = () => document.getElementById('kamus-halaman');
+  const konten = () => document.getElementById('kamus-konten');
+  const panelRuang = document.getElementById('ruang-isi-istilah');
+  const statusRuang = document.getElementById('ruang-status-istilah');
+  let muatRuang = false;
+  let gagalMuatRuang = false;
   const isiHal = () => document.getElementById('kamus-isi');
   const editorEl = () => document.getElementById('editor');
 
@@ -698,6 +703,15 @@ window.ANodesKamusTampilan = (function () {
   function bukaHalaman() {
     const hal = halaman();
     if (!hal) { pesan('⚠️ Halaman kamus belum ada di index.html'); return false; }
+    const ruang = window.ANodesRuang;
+    // Asal dari halaman plugin mandiri tetap kembali ke halaman tersebut.
+    if ((!asalHalaman || asalHalaman.jenis === 'baca') && ruang.bukaRujukan('istilah')) {
+      pasangDiRuang();
+      return true;
+    }
+    const bagian = konten();
+    if (bagian.parentElement !== hal) hal.appendChild(bagian);
+    bagian.hidden = false;
     sembunyikanLain();
     hal.hidden = false;
     hal.scrollTop = 0;
@@ -710,7 +724,8 @@ window.ANodesKamusTampilan = (function () {
   //      baca/penguat/sejarah ikut tersembunyi — harus dimunculkan lagi di sini.
   function tutupHalaman(kembaliKe) {
     const hal = halaman();
-    if (hal) { hal.hidden = true; }
+    if (!hal || hal.hidden) return;
+    hal.hidden = true;
     if (kembaliKe === 'baca') {
       const b = document.getElementById('baca-alkitab');
       if (b) b.hidden = false;
@@ -754,18 +769,76 @@ window.ANodesKamusTampilan = (function () {
       if (m && m.saatSiap) m.saatSiap(() => bukaDaftar());
       return;
     }
+    if (!bukaHalaman()) return;
+    siapkanDaftar();
+    const i = document.getElementById('kamus-cari');
+    if (i) i.focus({ preventScroll: true });
+  }
+
+  function siapkanDaftar() {
     modeDaftar = true;
     istilahKini = null;
     aturJudul('📚 Daftar Istilah');
-    if (!bukaHalaman()) return;
     tampilCari(true);
-    const inp = document.getElementById('kamus-cari');
-    if (inp) inp.value = '';
+    document.getElementById('kamus-cari').value = '';
+    document.getElementById('kamus-cari-info').textContent = '';
     gambarDaftar('');
     segarkanTombolBack();
-    const i = document.getElementById('kamus-cari');
-    if (i) setTimeout(() => { try { i.focus(); } catch (e) {} }, 80);
   }
+
+  function pasangDiRuang() {
+    const bagian = konten();
+    if (bagian.parentElement !== panelRuang) panelRuang.appendChild(bagian);
+    bagian.hidden = false;
+    statusRuang.hidden = true;
+  }
+
+  function segarkanRuang() {
+    const ruang = window.ANodesRuang;
+    const bagian = konten();
+    if (!ruang.rujukanTampil()) {
+      if (bagian.parentElement === panelRuang) {
+        halaman().appendChild(bagian);
+        bagian.hidden = false;
+      }
+      return;
+    }
+    if (ruang.tabRujukanAktif() !== 'istilah') return;
+    if (pluginAktif() && adaData()) {
+      pasangDiRuang();
+      if (!modeDaftar && !istilahKini) siapkanDaftar();
+      return;
+    }
+    if (bagian.parentElement === panelRuang) bagian.hidden = true;
+    statusRuang.hidden = false;
+    if (!pluginAktif()) {
+      statusRuang.textContent = 'Pasang Kamus Istilah dari Gudang Plugin untuk mencari istilah.';
+    } else if (gagalMuatRuang) {
+      statusRuang.textContent = 'Data Kamus Istilah gagal dimuat. Buka kembali tab ini untuk mencoba lagi.';
+    } else {
+      statusRuang.textContent = 'Memuat Kamus Istilah…';
+      if (muatRuang) return;
+      muatRuang = true;
+      mesin().muat().then(() => {
+        gagalMuatRuang = false;
+        if (pluginAktif() && !dipasangKait) hidupkan();
+      }).catch(() => { gagalMuatRuang = true; })
+        .finally(() => { muatRuang = false; segarkanRuang(); });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('panel-rujukan').addEventListener('anodes-rujukan-berubah', () => {
+      if (window.ANodesRuang.tabRujukanAktif() !== 'istilah') gagalMuatRuang = false;
+      segarkanRuang();
+    });
+    document.addEventListener('anodes-plugin-berubah', e => {
+      if (e.detail !== 'kamus') return;
+      gagalMuatRuang = false;
+      segarkanRuang();
+    });
+    segarkanRuang();
+  });
 
   function gambarDaftar(kata) {
     const kotak = isiHal();
@@ -813,7 +886,8 @@ window.ANodesKamusTampilan = (function () {
     const daftar = document.createElement('div');
     daftar.className = 'kamus-daftar';
     arr.forEach(e => {
-      const barisEl = document.createElement('div');
+      const barisEl = document.createElement('button');
+      barisEl.type = 'button';
       barisEl.className = 'kamus-daftar-baris' + (e.pribadi ? ' pribadi' : '');
       const nama = document.createElement('span');
       nama.className = 'kdb-nama';
@@ -884,6 +958,7 @@ window.ANodesKamusTampilan = (function () {
     tampilCari(false);
     gambarArti(e);
     segarkanTombolBack();
+    if (konten().parentElement === panelRuang) panelRuang.focus({ preventScroll: true });
   }
 
   // ============================================================
@@ -903,6 +978,17 @@ window.ANodesKamusTampilan = (function () {
     if (!T || typeof T.bukaAyatDariLink !== 'function') {
       pesan('💡 Pasang plugin 📖 Alkitab dahulu');
       return false;
+    }
+    // Di ruang kerja definisi tetap di kiri; tidak perlu meminjam Alkitab.
+    if (konten().parentElement === panelRuang && window.ANodesRuang.rujukanTampil()) {
+      try {
+        T.bukaAyatDariLink(ref, null, 0);
+        return true;
+      } catch (e) {
+        console.warn('ANodes Kamus: gagal membuka Alkitab', e);
+        pesan('⚠️ Gagal membuka Alkitab');
+        return false;
+      }
     }
     // label ayat untuk ditampilkan lagi saat kembali
     const label = ref.singkatan + ' ' + ref.pasal +
@@ -2170,6 +2256,7 @@ window.ANodesKamusTampilan = (function () {
     tutupHalaman();
     riwayatIstilah = [];
     istilahKini = null;
+    modeDaftar = false;
     asal = null;
     asalKamus = null;
     asalHalaman = null;
@@ -2181,8 +2268,8 @@ window.ANodesKamusTampilan = (function () {
   function pasangKait() {
     const hal = halaman();
     if (hal) {
-      // klik pada arti: tautan ayat ATAU istilah lain
-      hal.addEventListener('click', (ev) => {
+      // Gunakan pengait yang sama saat isi berada di halaman atau tab.
+      konten().addEventListener('click', (ev) => {
         const t = ev.target;
         if (!t || !t.closest) return;
         const ay = t.closest('span.' + KELAS_AYAT);

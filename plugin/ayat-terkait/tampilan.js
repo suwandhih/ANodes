@@ -269,7 +269,11 @@ window.ANodesAyatTerkaitTampilan = (function () {
         jumlah
           ? 'Ayat ' + n + ' — ' + jumlah + ' ayat terkait'
           : 'Ayat ' + n + ' — tidak ada ayat terkait',
-        () => pilihAyat(n));
+        () => {
+          pilihAyat(n);
+          const kontrol = ctx.isi.querySelector('#ay-' + n + ' .ruang-pilih-ayat');
+          window.ANodesRuang.pilihAyat(ctx.kitab, ctx.pasal, n, kontrol);
+        });
       b.dataset.ayat = String(n);
       if (!jumlah) b.classList.add('at-rentang-kosong');
       barisNo.appendChild(b);
@@ -345,6 +349,8 @@ window.ANodesAyatTerkaitTampilan = (function () {
         // K37 — kalau saat DIKLIK ada ≥2 ayat terpilih → hidupkan mode GRUP
         //   (dicek di sini, bukan saat tombol digambar, supaya tidak basi)
         if (masukGrup(kitab, pasal, ayat)) return;
+        const kontrol = wadah.closest('.ayat-baca')?.querySelector('.ruang-pilih-ayat');
+        window.ANodesRuang.pilihAyat(kitab, pasal, ayat, kontrol);
         wadah.innerHTML = '';
         /* ⚠️ K61 (23 Sep 2026) — saat daftar dibuka, wadah `.at-hias`
            berubah jadi berisi BLOK ⇒ WAJIB balik jadi `block`.
@@ -389,9 +395,13 @@ window.ANodesAyatTerkaitTampilan = (function () {
   // ------------------------------------------------------------
   // DAFTAR KAITAN satu ayat (terbuka karena tombol ditekan)
   // ------------------------------------------------------------
-  function daftarKaitan(kitab, pasal, ayat, jumlah, wadah) {
-    const m = mesinTerkait();
+  function urutKaitan(kitab, pasal, ayat) {
+    // Urutan kitab, bukan votes — sama untuk daftar lama dan panel kiri.
+    return mesinTerkait().kaitan(kitab, pasal, ayat).slice().sort((x, y) =>
+      (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]));
+  }
 
+  function daftarKaitan(kitab, pasal, ayat, jumlah, wadah) {
     const kotak = document.createElement('div');
     kotak.className = 'at-daftar';
 
@@ -416,9 +426,7 @@ window.ANodesAyatTerkaitTampilan = (function () {
     anak.className = 'at-anak';
     kotak.appendChild(anak);
 
-    // ⚠️ URUT URUTAN KITAB (bukan votes) — seperti lab2/lab3
-    const semua = m.kaitan(kitab, pasal, ayat).slice().sort((x, y) =>
-      (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]));
+    const semua = urutKaitan(kitab, pasal, ayat);
 
     // nyimpan keadaan kotak: siapa pemiliknya & apa yang sudah dipilih
     kotak._kitab = kitab; kotak._pasal = pasal; kotak._ayat = ayat;
@@ -1134,6 +1142,105 @@ window.ANodesAyatTerkaitTampilan = (function () {
     });
   }
 
+  function pasangPanelRujukan() {
+    const ruang = window.ANodesRuang;
+    const status = document.getElementById('ruang-status-ayat');
+    const daftar = document.getElementById('ruang-daftar-ayat');
+    let sedangMuat = false;
+    let gagalMuat = false;
+    let kunciTampil = null;
+
+    function tampilkanStatus(teks) {
+      if (status.textContent !== teks) status.textContent = teks;
+      if (kunciTampil !== null) daftar.replaceChildren();
+      kunciTampil = null;
+    }
+
+    function segarkan() {
+      const terpasang = window.ANodesPlugin.dipasang('ayat-terkait');
+      document.body.toggleAttribute('data-ruang-ayat-terkait', terpasang);
+      if (ruang.tabRujukanAktif() !== 'ayat-terkait') {
+        gagalMuat = false;
+        return;
+      }
+      if (!terpasang) {
+        tampilkanStatus('Pasang Ayat Terkait dari Gudang Plugin untuk melihat rujukan.');
+        return;
+      }
+      const aktif = ruang.ayatAktif;
+      if (!aktif) {
+        tampilkanStatus('Pilih ↗ di samping ayat di Alkitab untuk melihat rujukannya.');
+        return;
+      }
+      const m = mesinTerkait();
+      const a = mesinAlkitab();
+      if (!a || !a.siap()) {
+        tampilkanStatus('Buka Alkitab untuk melihat rujukan ayat.');
+        return;
+      }
+      if (!m.siap()) {
+        if (gagalMuat) {
+          tampilkanStatus('Data Ayat Terkait gagal dimuat. Buka kembali tab ini untuk mencoba lagi.');
+          return;
+        }
+        tampilkanStatus('Memuat Ayat Terkait…');
+        if (!sedangMuat) {
+          sedangMuat = true;
+          m.muat().then(() => { gagalMuat = false; }, () => { gagalMuat = true; })
+            .finally(() => { sedangMuat = false; segarkan(); });
+        }
+        return;
+      }
+      const { kitab, pasal, ayat } = aktif;
+      const kunci = kunciAyat(kitab, pasal, ayat);
+      if (kunci === kunciTampil) return;
+      const sumber = a.ambilAyatBanyak([[kitab, pasal, ayat, ayat]])[0];
+      const label = labelAyat(sumber) || ('Ayat ' + ayat);
+      const semua = urutKaitan(kitab, pasal, ayat);
+      if (!semua.length) {
+        tampilkanStatus(label + ' tidak memiliki ayat terkait.');
+        return;
+      }
+      kunciTampil = kunci;
+      status.textContent = label + ' · ' + semua.length + ' rujukan';
+      daftar.replaceChildren();
+      daftar.scrollTop = 0;
+      function tambahKaitan(kaitan) {
+        const bagian = document.createDocumentFragment();
+        let pertama = null;
+        a.ambilAyatBanyak(kaitan).forEach(d => {
+          const b = tombol('at-chip', labelAyat(d), 'Buka ' + d.label + ' di Alkitab', () => bukaFull(d));
+          b.type = 'button';
+          if (!pertama) pertama = b;
+          bagian.appendChild(b);
+        });
+        daftar.appendChild(bagian);
+        return pertama;
+      }
+      tambahKaitan(semua.slice(0, CHIP_MAKS));
+      if (semua.length > CHIP_MAKS) {
+        const lagi = tombol('at-lagi', 'Tampilkan sisa rujukan', '', () => {
+          const pertama = tambahKaitan(semua.slice(CHIP_MAKS));
+          lagi.remove();
+          if (pertama) pertama.focus();
+        });
+        lagi.type = 'button';
+        daftar.appendChild(lagi);
+      }
+    }
+
+    document.getElementById('panel-rujukan').addEventListener('anodes-rujukan-berubah', segarkan);
+    document.addEventListener('anodes-plugin-berubah', e => {
+      if (e.detail !== 'ayat-terkait' && e.detail !== 'alkitab') return;
+      gagalMuat = false;
+      kunciTampil = null;
+      daftar.replaceChildren();
+      segarkan();
+    });
+    segarkan();
+  }
+
+  document.addEventListener('DOMContentLoaded', pasangPanelRujukan);
   // K80 — daftarkan penghias SEGERA (jangan menunggu data siap).
   //   `hias()` menjaga dirinya sendiri kalau data belum siap.
   daftarkanPenghias();

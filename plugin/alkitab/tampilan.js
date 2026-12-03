@@ -421,6 +421,19 @@
       teks.textContent = a.teks;
       d.appendChild(teks);
 
+      // Pilihan rujukan desktop terpisah dari pengiriman nomor ayat ke Catatan.
+      const rujukan = document.createElement('button');
+      rujukan.type = 'button';
+      rujukan.className = 'ruang-pilih-ayat';
+      rujukan.title = 'Lihat ayat terkait';
+      rujukan.setAttribute('aria-label', 'Lihat ayat terkait untuk ' + namaKitab + ' ' + noPasal + ':' + a.no);
+      rujukan.setAttribute('aria-pressed', 'false');
+      rujukan.addEventListener('click', () => {
+        const ruang = window.ANodesRuang;
+        ruang.pilihAyat(noKitab, noPasal, a.no, rujukan);
+        ruang.bukaRujukan('ayat-terkait', true);
+      });
+      d.appendChild(rujukan);
       isi.appendChild(d);
     });
 
@@ -437,6 +450,9 @@
     // (mis. plugin 🔗 Ayat Terkait menaruh chip kaitan di sini).
     // Dilakukan SEBELUM menggulir supaya tinggi halaman sudah final.
     jalankanPenghias({ kitab: noKitab, pasal: noPasal, isi, rentang: rentangBuka });
+    const tujuan = ayatTarget || (sr && sr.awal);
+    const kontrolRujukan = tujuan && isi.querySelector('#ay-' + tujuan + ' .ruang-pilih-ayat');
+    window.ANodesRuang.pilihAyat(noKitab, noPasal, kontrolRujukan ? tujuan : null, kontrolRujukan || null);
 
     // gulir ke ayat yang dituju
     if (sr) {
@@ -592,6 +608,7 @@
     const isi = elIsi();
     if (!isi) return;
     isi.innerHTML = '';
+    window.ANodesRuang.pilihAyat(null, null, null);
     // K63 — hasil pencarian: nama kitab & “n ayat” di baris 2 NAVBAR dikosongkan
     //   (judul hasil cari hidup di dalam bacaan seperti biasa).
     kosongkanBaris2();
@@ -1316,6 +1333,7 @@
     const cariArr = kataKata.map(w => ({ kata: w, bentuk: bentukCari(w) }));
 
     isi.innerHTML = '';
+    window.ANodesRuang.pilihAyat(null, null, null);
     // K63 — mode pencarian: nama kitab & “n ayat” di baris 2 navbar dikosongkan.
     kosongkanBaris2();
 

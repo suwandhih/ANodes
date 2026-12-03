@@ -110,6 +110,7 @@ const ANodesPlugin = (() => {
     if (kabari && typeof kabari.dipasang === 'function') {
       try { kabari.dipasang(); } catch (e) { console.warn('ANodes: dipasang gagal', e); }
     }
+    document.dispatchEvent(new CustomEvent('anodes-plugin-berubah', { detail: id }));
     return true;
   }
 
@@ -122,6 +123,7 @@ const ANodesPlugin = (() => {
     tandaKepala();
     if (sedangLihat === null) renderDaftar();
     pesan('🧩 ' + p.nama + ' dilepas');
+    document.dispatchEvent(new CustomEvent('anodes-plugin-berubah', { detail: id }));
     return true;
   }
 

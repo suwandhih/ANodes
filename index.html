@@ -16,6 +16,17 @@
 <!-- Slot desktop di luar .app agar tidak terhitung sebagai halaman plugin. -->
 <aside class="ruang-panel" id="panel-rujukan" aria-labelledby="ruang-judul-rujukan" hidden>
   <h2 class="ruang-judul" id="ruang-judul-rujukan">Rujukan</h2>
+  <div class="ruang-tab" role="tablist" aria-labelledby="ruang-judul-rujukan">
+    <button type="button" role="tab" id="ruang-tab-istilah" aria-controls="ruang-isi-istilah" aria-selected="true">Istilah</button>
+    <button type="button" role="tab" id="ruang-tab-ayat-terkait" aria-controls="ruang-isi-ayat-terkait" aria-selected="false" tabindex="-1">Ayat Terkait</button>
+  </div>
+  <div class="ruang-isi" role="tabpanel" id="ruang-isi-istilah" aria-labelledby="ruang-tab-istilah" tabindex="0">
+    <p class="ruang-status" id="ruang-status-istilah" role="status"></p>
+  </div>
+  <div class="ruang-isi" role="tabpanel" id="ruang-isi-ayat-terkait" aria-labelledby="ruang-tab-ayat-terkait" tabindex="0" hidden>
+    <p class="ruang-status" id="ruang-status-ayat" role="status"></p>
+    <div class="ruang-daftar-ayat" id="ruang-daftar-ayat"></div>
+  </div>
 </aside>
 
 <div class="app" id="app-utama">
@@ -435,8 +446,8 @@
 
 <!-- ================= HALAMAN 📚 KAMUS ISTILAH (K42 — halaman ke-4) =================
      Sejajar #app-utama · #baca-alkitab · #kerja-ayat · #doc-alkitab.
-     Ukurannya SAMA PERSIS dengan catatan (`.app` 480px) — MENIMPA catatan,
-     ❌ bukan panel kecil, ❌ bukan panel samping (ketentuan Bapak 17 Sep 2026).
+     Di layar sempit, ukurannya sama dengan Catatan (`.app` 480px).
+     Di ruang kerja desktop, #kamus-konten dipakai ulang di tab Istilah.
 
      Dipakai untuk DUA keperluan:
        1. pintu masuk sendiri — daftar istilah + kotak cari
@@ -456,7 +467,7 @@
          menimpa atribut hidden bawaan browser.
      Diisi oleh plugin/kamus/tampilan.js.                                  -->
 <div class="app halaman-kamus" id="kamus-halaman" hidden>
-
+<div id="kamus-konten">
   <div class="kamus-nav">
     <button id="kamus-kembali" class="kembali" title="Kembali ke catatan — tepat di baris & kata yang tadi diklik">🏠</button>
     <button id="kamus-back" title="Kembali ke istilah sebelumnya" disabled>↩</button>
@@ -467,13 +478,14 @@
 
   <!-- kotak cari (muncul saat 🔍 / saat halaman daftar) -->
   <div class="kamus-cari-baris" id="kamus-cari-baris" hidden>
-    <input type="text" id="kamus-cari" placeholder="cari istilah… (mis. tebus)" autocomplete="off"
+    <input type="text" id="kamus-cari" aria-label="Cari istilah" placeholder="cari istilah… (mis. tebus)" autocomplete="off"
            title="Ketik sepenggal kata — mis. “tebus” menemukan Tebusan & Penebusan">
     <span class="kamus-cari-info" id="kamus-cari-info"></span>
     <button id="kamus-cari-tutup" title="Tutup kotak cari">✕</button>
   </div>
 
   <div class="kamus-isi" id="kamus-isi"></div>
+</div>
 </div>
 
 <!-- ================= HALAMAN PEMBACA PENGUAT (K47 — MANDIRI) =================

@@ -3416,8 +3416,8 @@ button.doc-cari-panah:hover { background: #eef1f4; color: var(--teks); }
 /* ============================================================
    📚 HALAMAN KAMUS ISTILAH (K42 — 18 Sep 2026)
    Halaman KE-4 (sejajar catatan · baca Alkitab · kerja · doc).
-   Ukurannya SAMA PERSIS dengan catatan (`.app` 480px) — MENIMPA catatan.
-   ❌ bukan panel kecil, ❌ bukan panel samping (ketentuan Bapak 17 Sep 2026).
+   Di layar sempit, ukuran halaman mengikuti Catatan (`.app` 480px).
+   Tab Istilah desktop memakai ulang isi halaman ini.
 
    Susunan isi WAJIB berurutan:
      1️⃣ keterangan (bisa digulir)  →  2️⃣ istilah lain  →  3️⃣ 📖 AYATNYA
@@ -3825,7 +3825,11 @@ button.doc-cari-panah:hover { background: #eef1f4; color: var(--teks); }
   flex-direction: column;
   gap: calc(1px * var(--skala));
   padding: calc(7px * var(--skala)) calc(6px * var(--skala));
+  border: 0;
   border-bottom: 1px solid #f0f2f4;
+  background: transparent;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
   border-radius: 6px;
 }

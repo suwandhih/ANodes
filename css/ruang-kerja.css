@@ -72,3 +72,96 @@ body[data-ruang-lebar] :is(#editor, #baca-isi):focus-visible {
   cursor: pointer;
 }
 .ruang-pembuka button:hover { background: var(--kepala2); }
+
+#panel-rujukan:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ruang-tab {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid var(--garis);
+}
+.ruang-tab button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--putih);
+  color: var(--teks);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ruang-tab button:hover { border-color: var(--kepala); }
+.ruang-tab button[aria-selected="true"] {
+  background: var(--kepala);
+  color: var(--putih);
+  font-weight: 700;
+}
+.ruang-isi:not([hidden]),
+#kamus-konten:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.ruang-isi { overflow: hidden; }
+.ruang-status {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--teks2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ruang-daftar-ayat {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#ruang-isi-istilah .kamus-isi { overscroll-behavior: contain; }
+#ruang-isi-istilah :is(#kamus-kembali, .kamus-kembali-besar) { display: none; }
+#ruang-isi-istilah .kamus-nav .bk-lbl { display: none; }
+#ruang-isi-istilah .kamus-cari-baris { flex-wrap: wrap; }
+#ruang-isi-istilah .kamus-cari-baris input { flex-basis: 100px; }
+
+.ruang-pilih-ayat { display: none; }
+.ruang-pilih-ayat::before { content: '↗'; }
+body[data-ruang-lebar][data-ruang-ayat-terkait] .ruang-pilih-ayat {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 28px;
+  margin-inline-start: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--garis);
+  border-radius: 5px;
+  background: var(--putih);
+  color: var(--teks);
+  font: inherit;
+  font-size: .85em;
+  cursor: pointer;
+}
+body[data-ruang-lebar][data-ruang-ayat-terkait] .ruang-pilih-ayat:hover { border-color: var(--kepala); }
+body[data-ruang-lebar][data-ruang-ayat-terkait] .ruang-pilih-ayat[aria-pressed="true"] {
+  border-color: var(--kepala);
+  background: var(--kepala);
+  color: var(--putih);
+}
+#panel-rujukan :is(button, input, [role="tabpanel"]):focus-visible,
+.ruang-pilih-ayat:focus-visible {
+  outline: 2px solid var(--kepala);
+  outline-offset: 2px;
+}
+#panel-rujukan :is(.ruang-isi, .kamus-daftar-baris):focus-visible { outline-offset: -2px; }

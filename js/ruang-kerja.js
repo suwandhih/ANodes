@@ -12,6 +12,10 @@
   const pembuka = document.getElementById('panel-buka-alkitab');
   const editor = document.getElementById('editor');
   const bacaan = document.getElementById('baca-isi');
+  const tabRujukan = [...rujukan.querySelectorAll('[role="tab"]')];
+  let tabAktif = tabRujukan[0];
+  let ayatAktif = null;
+  let tombolAyatAktif = null;
   let terakhir = 'catatan';
   // Berbeda dari hidden: bacaan ruang kerja bisa sedang disembunyikan di layar sempit.
   let pembacaRuang = false;
@@ -32,11 +36,49 @@
     return wilayahElemen(document.activeElement) || terakhir;
   }
 
+  function rujukanTampil() { return lebar.matches && !catatan.hidden; }
+
+  function kabariRujukan() {
+    rujukan.dispatchEvent(new CustomEvent('anodes-rujukan-berubah'));
+  }
+
+  function tabRujukanAktif() {
+    return rujukanTampil() ? tabAktif.id.slice('ruang-tab-'.length) : null;
+  }
+
+  function bukaRujukan(nama, fokus = false) {
+    if (!rujukanTampil()) return false;
+    const tab = tabRujukan.find(b => b.id === 'ruang-tab-' + nama);
+    if (!tab) return false;
+    if (tabAktif !== tab) {
+      tabAktif = tab;
+      tabRujukan.forEach(b => {
+        const aktif = b === tab;
+        b.setAttribute('aria-selected', String(aktif));
+        b.tabIndex = aktif ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')).hidden = !aktif;
+      });
+      kabariRujukan();
+    }
+    if (fokus) tab.focus({ preventScroll: true });
+    return true;
+  }
+
+  function pilihAyat(kitab, pasal, ayat, tombol = null) {
+    if (tombolAyatAktif) tombolAyatAktif.setAttribute('aria-pressed', 'false');
+    tombolAyatAktif = tombol;
+    if (tombol) tombol.setAttribute('aria-pressed', 'true');
+    ayatAktif = ayat ? { kitab, pasal, ayat } : null;
+    kabariRujukan();
+  }
+
   function terapkanTataLetak() {
-    const ruangLebar = lebar.matches && !catatan.hidden;
+    const ruangLebar = rujukanTampil();
+    const berubah = rujukan.hidden === ruangLebar || pembuka.hidden === (ruangLebar && alkitab.hidden);
     badan.toggleAttribute('data-ruang-lebar', ruangLebar);
     rujukan.hidden = !ruangLebar;
     pembuka.hidden = !ruangLebar || !alkitab.hidden;
+    if (berubah) kabariRujukan();
   }
 
   function saatUkuranBerubah() {
@@ -116,6 +158,22 @@
   function catatWilayah(e) {
     terakhir = wilayahElemen(e.target) || terakhir;
   }
+  tabRujukan.forEach((tab, indeks) => {
+    const aktifkan = b => bukaRujukan(b.id.slice('ruang-tab-'.length), true);
+    tab.addEventListener('click', () => aktifkan(tab));
+    tab.addEventListener('keydown', e => {
+      let sasaran;
+      if (e.key === 'ArrowRight') sasaran = (indeks + 1) % tabRujukan.length;
+      else if (e.key === 'ArrowLeft') sasaran = (indeks + tabRujukan.length - 1) % tabRujukan.length;
+      else if (e.key === 'Home') sasaran = 0;
+      else if (e.key === 'End') sasaran = tabRujukan.length - 1;
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      aktifkan(tabRujukan[sasaran]);
+    });
+  });
+
   document.addEventListener('focusin', catatWilayah);
   document.addEventListener('pointerdown', catatWilayah);
   document.getElementById('btn-ruang-alkitab').addEventListener('click', () => {
@@ -134,5 +192,9 @@
   else lebar.addListener(saatUkuranBerubah);
   terapkanTataLetak();
 
-  window.ANodesRuang = { bukaCatatan, bukaAlkitab, tutupAlkitab, wilayahAktif };
+  window.ANodesRuang = {
+    bukaCatatan, bukaAlkitab, tutupAlkitab, wilayahAktif,
+    rujukanTampil, bukaRujukan, tabRujukanAktif, pilihAyat,
+    get ayatAktif() { return alkitab.hidden ? null : ayatAktif; }
+  };
 })();
