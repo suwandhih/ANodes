@@ -15,7 +15,7 @@ window.ANodesSinkron = (() => {
   const tabUrl = tujuanTab();
   const aktif = !!tabUrl && tabUrl === location.origin + '/';
   const terbingkai = !diTab && !!tabUrl;
-  const offline = 'Sinkronisasi belum tersedia. Catatan tetap di perangkat ini.';
+  const offline = 'Sinkron otomatis belum aktif. Catatan tetap di perangkat ini.';
   const idSah = id => typeof id === 'string' && /^[\w-]{1,128}$/.test(id);
   const jumlahByte = teks => new TextEncoder().encode(teks).length;
   const limit = 4 * 1024 * 1024;
@@ -59,7 +59,7 @@ window.ANodesSinkron = (() => {
       void navigator.locks.request('anodes-sync-v1:' + id, { ifAvailable: true }, lock => {
         if (signal.aborted) { resolve(false); return; }
         if (!lock) {
-          kabar('blocked', 'Akun ini sudah terbuka di tab lain. Tutup tab itu, lalu periksa sesi lagi.');
+          kabar('blocked', 'Akun ini sudah terbuka di tab lain. Tutup tab itu, lalu pilih “Coba lagi”.');
           resolve(false);
           return;
         }
@@ -120,7 +120,7 @@ window.ANodesSinkron = (() => {
     if (sesi?.status === 'unavailable') { sesiBerakhir(offline, 'unavailable'); return false; }
     if (sesi?.status === 'signed_out') {
       if (konteks) sesiBerakhir('Sesi berakhir. Masuk lagi untuk melanjutkan sinkronisasi.');
-      else kabar('signed_out', 'Masuk dengan email undangan untuk menyinkronkan catatan.');
+      else kabar('signed_out', 'Gunakan email undangan yang sama di HP dan PC. Catatan lama di perangkat ini tidak ikut pindah otomatis.');
       return false;
     }
     const kedaluwarsa = Date.parse(sesi?.expiresAt);
@@ -128,11 +128,11 @@ window.ANodesSinkron = (() => {
         !sesi.email || !Number.isFinite(kedaluwarsa)) throw dataTidakSah();
     if (kedaluwarsa <= Date.now()) { sesiBerakhir('Sesi berakhir. Masuk lagi untuk melanjutkan sinkronisasi.'); return false; }
     if (konteks && konteks.id !== sesi.accountId) {
-      sesiBerakhir('Akun web berubah. Periksa sesi untuk membuka akun yang sekarang.', 'blocked');
+      sesiBerakhir('Akun berubah. Pilih “Coba lagi” untuk membuka akun yang sekarang.', 'blocked');
       return false;
     }
     if (tahanBuka) {
-      kabar('blocked', 'Periksa sesi untuk kembali membuka catatan akun.');
+      kabar('blocked', 'Pilih “Coba lagi” untuk membuka kembali catatan akun.');
       return false;
     }
     if (!konteks && !await bukaProfil(sesi, signal)) return false;
@@ -235,7 +235,10 @@ window.ANodesSinkron = (() => {
       } catch (e) {
         if (controller.signal.aborted) return;
         if ([401, 403, 409].includes(e.status)) {
-          sesiBerakhir(e.status === 403 ? 'Izin sinkronisasi ditolak.' : 'Sesi berakhir atau akun berubah. Periksa sesi lagi.', e.status === 409 ? 'blocked' : 'signed_out');
+          const pesan = e.status === 403 ? 'Izin sinkronisasi ditolak.' : e.status === 409
+            ? 'Akun berubah. Pilih “Coba lagi” untuk membuka akun yang sekarang.'
+            : 'Sesi berakhir. Masuk lagi untuk melanjutkan sinkronisasi.';
+          sesiBerakhir(pesan, e.status === 409 ? 'blocked' : 'signed_out');
         } else {
           const lokal = simpanEditor();
           kabar(konteks ? 'signed_in' : 'blocked', !lokal ? gagalSimpan().message : e instanceof Galat ? e.message

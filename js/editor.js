@@ -2457,6 +2457,10 @@
 
   const fileImpor = document.getElementById('file-impor');
   let pemilihImpor;
+  function pilihBerkasImpor() {
+    pemilihImpor = { profil: ANodesStore.versiProfil(), catatan: aktif };
+    fileImpor.click();
+  }
   fileImpor.addEventListener('change', () => {
     const f = fileImpor.files && fileImpor.files[0];
     if (!f) return;
@@ -2629,10 +2633,7 @@
     else if (aksi === 'baru') baru();
     else if (aksi === 'simpan') simpan(false);
     else if (aksi === 'hapus') hapusAktif();
-    else if (aksi === 'impor') {
-      pemilihImpor = { profil: ANodesStore.versiProfil(), catatan: aktif };
-      fileImpor.click();
-    }
+    else if (aksi === 'impor') pilihBerkasImpor();
     else if (aksi === 'ekspor') eksporCatatan();
     else if (aksi === 'ekspor-md') eksporMD();
     else if (aksi === 'ekspor-txt') eksporTXT();
@@ -2658,15 +2659,19 @@
   function segarkanSinkron() {
     const status = sinkron.keadaan();
     const sibuk = status.status === 'busy' || status.status === 'checking';
+    const pindahManual = status.status === 'unavailable' && !status.akun;
     sinkronEl('status').textContent = status.pesan;
-    sinkronEl('akun').textContent = status.email ? 'Akun: ' + status.email : 'Catatan lokal';
+    sinkronEl('akun').hidden = !status.email;
+    sinkronEl('akun').textContent = status.email ? 'Akun: ' + status.email : '';
+    sinkronEl('pindah').hidden = !pindahManual;
+    sinkronEl('cadangan').hidden = !pindahManual;
+    sinkronEl('impor').hidden = !pindahManual;
     sinkronEl('tab').hidden = status.status !== 'embedded';
     if (status.tabUrl) sinkronEl('tab').href = status.tabUrl;
     sinkronEl('form').hidden = status.status !== 'signed_out';
-    sinkronEl('masuk').hidden = status.status !== 'signed_out';
     sinkronEl('keluar').hidden = !status.akun;
     sinkronEl('sekarang').hidden = status.status !== 'signed_in';
-    sinkronEl('uji').hidden = !['blocked', 'signed_out', 'signed_in'].includes(status.status);
+    sinkronEl('uji').hidden = status.status !== 'blocked';
     sinkronEl('setelan').hidden = !status.akun;
     sinkronEl('keluar').disabled = sibuk;
     sinkronEl('otomatis').disabled = sibuk;
@@ -2683,6 +2688,11 @@
   modalSinkron.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSinkron(); });
   sinkronEl('form').addEventListener('submit', e => { if (kotor && !simpan(true)) e.preventDefault(); });
   sinkronEl('tab').addEventListener('click', e => { if (kotor && !simpan(true)) e.preventDefault(); });
+  sinkronEl('cadangan').addEventListener('click', eksporCatatan);
+  sinkronEl('impor').addEventListener('click', () => {
+    tutupSinkron();
+    pilihBerkasImpor();
+  });
   sinkronEl('uji').addEventListener('click', () => void sinkron.periksa());
   sinkronEl('keluar').addEventListener('click', () => void sinkron.keluar());
   sinkronEl('sekarang').addEventListener('click', () => void sinkron.sekarang());

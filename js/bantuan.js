@@ -150,11 +150,12 @@ window.ANodesBantuan = (function () {
         '`🗂️ Berkas` — daftar rantai 🌿 Ayat Terkait yang pernah Anda simpan.',
       ])
 
-      + h('☁️ Sinkron & banyak pemakai')
+      + h('☁️ Catatan yang sama di HP dan PC')
       + ul([
-        'Di situs yang sudah diaktifkan, buka `File ▼ → ☁️ Sinkron…` di tab tersendiri lalu pilih <b>Masuk dengan email</b>. Hanya email undangan yang bisa masuk.',
-        'Catatan akun terpisah dari catatan lokal. Untuk membawanya ke akun, ekspor cadangan JSON dari profil lokal, lalu impor setelah masuk.',
-        'Menu `👤 Pengguna…` mengatur profil perangkat, bukan akun sinkronisasi.',
+        'Buka `File ▼ → ☁️ Sinkron…`. Jika tersedia, pilih <b>Masuk dengan email</b> dan gunakan email yang sama di HP dan PC.',
+        'Jika sinkron belum aktif, pilih <b>Unduh cadangan</b> di perangkat asal. Pindahkan file ke perangkat tujuan, lalu pilih <b>Impor cadangan</b> di menu yang sama.',
+        'Catatan lama tidak ikut pindah setelah masuk. Jika ingin membawanya ke akun, pilih <b>File → Cadangan .json</b> sebelum masuk, lalu <b>File → Impor…</b> setelah masuk.',
+        '`👤 Pengguna (lokal)…` hanya memilih profil di perangkat ini.',
       ])
 
       + h('💡 Bila ada yang aneh')

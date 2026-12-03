@@ -231,13 +231,12 @@ window.ANodesPengguna = (function () {
     m.innerHTML =
       '<div class="modal">' +
         '<div class="m-kepala">' +
-          '<span>👤 Pengguna ANodes</span><span class="sp"></span>' +
+          '<span>👤 Pengguna di perangkat ini</span><span class="sp"></span>' +
           '<button id="pu-tt" title="Tutup">✕</button>' +
         '</div>' +
         '<div class="m-isi">' +
           '<p class="pu-ket">' +
-            'Tulis <b>email Anda</b> satu kali. Sejak itu ANodes mengingatnya, dan ' +
-            '<b>data Anda terpisah</b> dari data orang lain di perangkat ini.' +
+            'Email ini memilih profil catatan di perangkat ini saja.' +
           '</p>' +
           '<div class="pu-baris">' +
             '<label for="pu-email">Email</label>' +
@@ -247,8 +246,7 @@ window.ANodesPengguna = (function () {
           '<div id="pu-pesan" class="pu-pesan"></div>' +
           '<div id="pu-daftar" class="pu-daftar"></div>' +
           '<p class="pu-ket pu-ket-kecil">' +
-            'Ini hanya label profil di perangkat ini, bukan akun sinkronisasi dan bukan pengaman data. ' +
-            'Untuk masuk ke akun undangan, gunakan File → Sinkron…' +
+            'Ini bukan kata sandi. Untuk memakai catatan yang sama di HP dan PC, buka <b>File → Sinkron…</b>.' +
           '</p>' +
         '</div>' +
         '<div class="m-kaki">' +

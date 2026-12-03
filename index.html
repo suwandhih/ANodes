@@ -73,7 +73,7 @@
                 <!-- 👤 K100 (3 Nov 2026) — pemisahan data per email.
                      Ditanya SEKALI saat pertama membuka ANodes; sesudah itu diingat.
                      Bisa diganti dari sini kapan saja. -->
-                <button id="menu-pengguna">👤 Pengguna…</button>
+                <button id="menu-pengguna">👤 Pengguna (lokal)…</button>
               </div>
     </span>
 
@@ -758,19 +758,20 @@
       <button id="sk-tt" type="button" aria-label="Tutup sinkronisasi">✕</button>
     </div>
     <div class="m-isi">
-      <p id="sk-akun" class="sk-ket">Catatan lokal</p>
-      <div id="sk-status" class="sk-status" role="status">Sinkronisasi belum tersedia.</div>
-      <p class="sk-ket">Hanya catatan akun yang disinkronkan. Catatan lama tetap terpisah; gunakan <b>File → Cadangan .json</b> dan <b>Impor…</b> bila ingin membawanya ke akun.</p>
-      <p class="sk-ket">Keluar menyembunyikan catatan akun, tetapi salinan dan antreannya tetap di perangkat ini.</p>
+      <p id="sk-akun" class="sk-ket" hidden></p>
+      <div id="sk-status" class="sk-status" role="status">Sinkron otomatis belum aktif.</div>
+      <p id="sk-pindah" class="sk-ket" hidden>Unduh cadangan di perangkat asal. Setelah file ada di perangkat tujuan, buka menu ini dan pilih <b>Impor cadangan</b>.</p>
       <a id="sk-tab" href="./" target="_blank" rel="noopener noreferrer" hidden>Buka ANodes di tab baru</a>
       <form action="/api/sinkron/auth/masuk" method="post" id="sk-form" hidden>
-        <button id="sk-masuk" type="submit" hidden>Masuk dengan email</button>
+        <button type="submit">Masuk dengan email</button>
       </form>
       <label id="sk-setelan" hidden><input id="sk-otomatis" type="checkbox" checked> Sinkron otomatis di halaman ini</label>
     </div>
     <div class="m-kaki">
       <button class="batal" id="sk-tutup" type="button">Tutup</button>
-      <button id="sk-uji" type="button" hidden>Periksa sesi</button>
+      <button id="sk-cadangan" type="button" hidden>Unduh cadangan</button>
+      <button class="ok" id="sk-impor" type="button" hidden>Impor cadangan</button>
+      <button id="sk-uji" type="button" hidden>Coba lagi</button>
       <button id="sk-keluar" type="button" hidden>Keluar</button>
       <button class="ok" id="sk-sekarang" type="button" hidden>Sinkron sekarang</button>
     </div>
