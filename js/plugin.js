@@ -53,7 +53,11 @@ const ANodesPlugin = (() => {
   function muat() {
     let mentah = null;
     try { mentah = localStorage.getItem(KUNCI); } catch (e) {}
-    if (!mentah) return;
+    if (mentah === null) {
+      // Alkitab bawaan aktif pada pemakaian baru; pilihan tersimpan tetap berlaku.
+      if (ambil('alkitab')) terpasang = ['alkitab'];
+      return;
+    }
     try {
       const d = JSON.parse(mentah);
       if (d && Array.isArray(d.daftar)) terpasang = d.daftar.filter(x => typeof x === 'string');

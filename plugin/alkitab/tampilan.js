@@ -1833,8 +1833,8 @@
     saatSiap(bukaHalamanSekarang);
   }
 
-  function bukaHalamanSekarang() {
-    pindahKeBaca();
+  function bukaHalamanSekarang({ otomatis = false } = {}) {
+    window.ANodesRuang.bukaAlkitab(null, { otomatis });
     // kalau bacaan sudah tampil, biarkan apa adanya (jangan digambar ulang) —
     // tetapi penghias tetap dijalankan supaya plugin yang baru dipasang
     // (mis. 🔗 Ayat Terkait) langsung terlihat tanpa perlu pindah pasal.
@@ -1978,6 +1978,7 @@
     // K63 — baris 2 navbar = judul pasal (nama kitab + “n ayat”)
     segarkanBaris2,
     bukaHalaman, bukaCari, bukaPilih, bukaKetik,
+    bukaHalamanOtomatis: () => bukaHalamanSekarang({ otomatis: true }),
     // penghias: plugin lain boleh menambahkan isi di halaman baca
     tambahPenghias, jalankanPenghias, lepasPenghias,
     // K56 (23 Sep 2026) — tautan ayat di HALAMAN LAIN + kembali ke halaman asal

@@ -9,7 +9,6 @@
   const catatan = document.getElementById('app-utama');
   const alkitab = document.getElementById('baca-alkitab');
   const rujukan = document.getElementById('panel-rujukan');
-  const pembuka = document.getElementById('panel-buka-alkitab');
   const editor = document.getElementById('editor');
   const bacaan = document.getElementById('baca-isi');
   const tabRujukan = [...rujukan.querySelectorAll('[role="tab"]')];
@@ -74,17 +73,24 @@
 
   function terapkanTataLetak() {
     const ruangLebar = rujukanTampil();
-    const berubah = rujukan.hidden === ruangLebar || pembuka.hidden === (ruangLebar && alkitab.hidden);
+    const tanpaAlkitab = ruangLebar && alkitab.hidden;
+    const tampil = window.ANodesAlkitabTampilan;
+    if (tanpaAlkitab && tampil && window.ANodesPlugin?.dipasang('alkitab') && window.ANodesAlkitab?.siap()) {
+      // Pembaca memakai jalur buka biasa, tetapi tidak mengambil fokus Catatan.
+      tampil.bukaHalamanOtomatis();
+      return;
+    }
+    const berubah = rujukan.hidden === ruangLebar || badan.hasAttribute('data-ruang-tanpa-alkitab') !== tanpaAlkitab;
     badan.toggleAttribute('data-ruang-lebar', ruangLebar);
+    badan.toggleAttribute('data-ruang-tanpa-alkitab', tanpaAlkitab);
     rujukan.hidden = !ruangLebar;
-    pembuka.hidden = !ruangLebar || !alkitab.hidden;
     if (berubah) kabariRujukan();
   }
 
   function saatUkuranBerubah() {
     const asalFokus = document.activeElement;
     const wilayah = wilayahAktif();
-    const fokusDiPanelDesktop = rujukan.contains(asalFokus) || pembuka.contains(asalFokus);
+    const fokusDiPanelDesktop = rujukan.contains(asalFokus);
     if (lebar.matches && pembacaRuang && wilayah) {
       // Catatan kembali dapat diedit; posisi lama tidak boleh dipaksakan nanti.
       kembaliKePosisiCatatan = false;
@@ -190,11 +196,11 @@
     }
   }
 
-  function bukaAlkitab(dariHalaman = null) {
+  function bukaAlkitab(dariHalaman = null, { otomatis = false } = {}) {
     const sudahBaca = !alkitab.hidden;
     // Navigasi ayat baru mengatur gulirnya sendiri.
     gulirAlkitab = null;
-    const pindahFokus = !sudahBaca || !alkitab.contains(document.activeElement);
+    const pindahFokus = !otomatis && (!sudahBaca || !alkitab.contains(document.activeElement));
     if (dariHalaman && !dariHalaman.hidden) {
       // Plugin dapat mengirim bacaan ke ruang kerja tanpa membuang jalan kembali.
       dariHalaman.hidden = true;
@@ -211,7 +217,7 @@
     }
     catatan.hidden = !lebar.matches || !pembacaRuang;
     alkitab.hidden = false;
-    terakhir = 'alkitab';
+    if (!otomatis) terakhir = 'alkitab';
     terapkanTataLetak();
     if (!catatan.hidden && gulirCatatan !== null) {
       editor.scrollTop = gulirCatatan;
@@ -265,14 +271,15 @@
 
   document.addEventListener('focusin', catatWilayah);
   document.addEventListener('pointerdown', catatWilayah);
-  document.getElementById('btn-ruang-alkitab').addEventListener('click', () => {
-    const plugin = window.ANodesPlugin;
-    if (plugin.dipasang('alkitab')) plugin.ambil('alkitab').buka();
-    else plugin.bukaGudang();
+  document.addEventListener('DOMContentLoaded', () => {
+    window.ANodesAlkitab?.ketikaSiap(terapkanTataLetak);
+  }, { once: true });
+  document.addEventListener('anodes-plugin-berubah', e => {
+    if (e.detail === 'alkitab') terapkanTataLetak();
   });
 
-  // Halaman plugin lama masih boleh mengganti hidden. Ikuti tata letaknya tanpa
-  // membuka ulang halaman yang sengaja mereka tutup.
+  // Halaman plugin mandiri masih boleh mengganti hidden. Alkitab otomatis
+  // hanya saat Catatan tampil, agar tidak menimpa halaman mandiri.
   const amati = new MutationObserver(terapkanTataLetak);
   const atribut = { attributeFilter: ['hidden'] };
   amati.observe(catatan, atribut);

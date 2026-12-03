@@ -15,7 +15,11 @@ body[data-ruang-lebar] {
   padding: max(10px, var(--sa-top)) 10px max(10px, var(--sa-bottom));
 }
 
-body[data-ruang-lebar] > :is(#panel-rujukan, #app-utama, #baca-alkitab, #panel-buka-alkitab) {
+body[data-ruang-lebar][data-ruang-tanpa-alkitab] {
+  grid-template-columns: minmax(240px, 1fr) minmax(500px, 4fr);
+}
+
+body[data-ruang-lebar] > :is(#panel-rujukan, #app-utama, #baca-alkitab) {
   grid-row: 1;
   width: 100%;
   min-width: 0;
@@ -25,7 +29,7 @@ body[data-ruang-lebar] > :is(#panel-rujukan, #app-utama, #baca-alkitab, #panel-b
 
 body[data-ruang-lebar] > #panel-rujukan { grid-column: 1; }
 body[data-ruang-lebar] > #app-utama { grid-column: 2; }
-body[data-ruang-lebar] > :is(#baca-alkitab, #panel-buka-alkitab) { grid-column: 3; }
+body[data-ruang-lebar] > #baca-alkitab { grid-column: 3; }
 body[data-ruang-lebar] > .app { padding-block: 0; }
 
 .ruang-panel {
@@ -59,19 +63,6 @@ body[data-ruang-lebar] :is(#editor, #baca-isi):focus-visible {
   outline: 2px solid var(--kepala);
   outline-offset: -2px;
 }
-
-.ruang-pembuka { padding: 16px 12px; }
-.ruang-pembuka p { margin: 0 0 12px; color: var(--teks2); }
-.ruang-pembuka button {
-  padding: 8px 12px;
-  border: 1px solid var(--kepala);
-  border-radius: 6px;
-  background: var(--kepala);
-  color: var(--putih);
-  font-weight: 600;
-  cursor: pointer;
-}
-.ruang-pembuka button:hover { background: var(--kepala2); }
 
 #panel-rujukan:not([hidden]) {
   display: flex;

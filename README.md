@@ -15,7 +15,7 @@ Aplikasi catatan + Alkitab berbasis HTML/CSS/JS murni (tanpa server, tanpa frame
 
 ## Gunakan ruang kerja
 
-- Mulai dari lebar jendela 1.240 piksel CSS, Catatan berada di kolom tengah yang paling lebar. Pilih **Buka Alkitab** untuk membaca di kanan. Catatan, Alkitab, dan Rujukan dapat digulir secara terpisah.
+- Mulai dari lebar jendela 1.240 piksel CSS, Alkitab yang aktif langsung terbuka di kanan Catatan, melanjutkan bacaan terakhir atau mulai dari Kejadian 1. Catatan, Alkitab, dan Rujukan dapat digulir secara terpisah. Alkitab aktif pada pemakaian baru; pilihan plugin yang sudah tersimpan tidak diubah.
 - Di kiri, pilih **Istilah** untuk mencari definisi. Pilih **↗** di samping ayat untuk melihat **Ayat Terkait**; memilih rujukan akan membuka ayat di Alkitab kanan tanpa menutup Catatan. Penyusun rangkaian tetap memakai halaman tersendiri.
 - Di bawah 1.240 piksel CSS, termasuk di HP atau saat jendela PC dipersempit, ANodes memakai tampilan satu halaman. Gunakan tombol kembali untuk menutup halaman plugin dan kembali ke konteks sebelumnya.
 
