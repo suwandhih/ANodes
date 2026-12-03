@@ -1000,12 +1000,7 @@ window.ANodesAyatTerkaitKerja = (function () {
   }
 
   function tampilkan() {
-    const utama = document.getElementById('app-utama');
-    const baca = document.getElementById('baca-alkitab');
-    const hal = elHal();
-    if (utama) utama.hidden = true;
-    if (baca) baca.hidden = true;
-    if (hal) hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(elHal());
     const isi = elIsi();
     if (isi) isi.scrollTop = 0;
   }
@@ -1020,16 +1015,14 @@ window.ANodesAyatTerkaitKerja = (function () {
     if (pohon && !sudahSimpan) simpan(true);
     else if (pohon) simpan(true);
     batalkanSimpan();
-    const hal = elHal();
-    if (hal) hal.hidden = true;
-    // kembali ke HALAMAN BACA (bukan langsung ke catatan)
-    const baca = document.getElementById('baca-alkitab');
-    if (baca) {
-      baca.hidden = false;
-      const t = window.ANodesAlkitabTampilan;
-      if (t && typeof t.segarkanTombol === 'function') { try { t.segarkanTombol(); } catch (e) {} }
-    }
+    kembaliKeAsal();
     pesan('↩ Keluar dari halaman kerja — rantai tersimpan');
+  }
+
+  function kembaliKeAsal() {
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
+    const t = window.ANodesAlkitabTampilan;
+    if (t && typeof t.segarkanTombol === 'function') { try { t.segarkanTombol(); } catch (e) {} }
   }
 
   function buang() {
@@ -1045,14 +1038,7 @@ window.ANodesAyatTerkaitKerja = (function () {
       grup = null;
       pratinjauGrupD = null;
       gambar();
-      const hal = elHal();
-      if (hal) hal.hidden = true;
-      const baca = document.getElementById('baca-alkitab');
-      if (baca) {
-        baca.hidden = false;
-        const t = window.ANodesAlkitabTampilan;
-        if (t && typeof t.segarkanTombol === 'function') { try { t.segarkanTombol(); } catch (e) {} }
-      }
+      kembaliKeAsal();
       pesan('✕ Grup ayat dibatalkan');
       return;
     }
@@ -1243,8 +1229,8 @@ window.ANodesAyatTerkaitKerja = (function () {
       document.body.dataset.siapKerjaEsc = '1';
       document.addEventListener('keydown', (e) => {
         const hal = elHal();
-        if (!hal || hal.hidden) return;
-        if (e.key === 'Escape') { tutup(); return; }
+        if (e.defaultPrevented || !hal || hal.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); tutup(); return; }
         if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 's') {
           e.preventDefault();
           simpan(false);
@@ -1261,8 +1247,7 @@ window.ANodesAyatTerkaitKerja = (function () {
   // saat plugin dilepas / data digambar ulang
   function bersihkan() {
     batalkanSimpan();
-    const hal = elHal();
-    if (hal) hal.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
     if (pohon && !sudahSimpan) simpan(true);
     pohon = null; aktif = null; pratinjauDi = null; pratinjauD = null;
     grup = null; pratinjauGrupD = null;
@@ -1272,15 +1257,6 @@ window.ANodesAyatTerkaitKerja = (function () {
     if (isi) isi.innerHTML = '';
     const inp = elNama();
     if (inp) inp.value = '';
-    // kalau halaman kerja sedang tampil saat plugin dilepas → pindah ke catatan
-    const kerja = elHal();
-    if (kerja && !kerja.hidden) {
-      kerja.hidden = true;
-      const baca = document.getElementById('baca-alkitab');
-      if (baca) baca.hidden = true;
-      const utama = document.getElementById('app-utama');
-      if (utama) utama.hidden = false;
-    }
   }
 
   if (document.readyState === 'loading') {

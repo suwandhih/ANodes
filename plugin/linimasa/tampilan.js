@@ -35,7 +35,6 @@ window.ANodesLinimasaTampilan = (function () {
 
   const MAKS_AYAT_TAMPIL = 6;   // chip ayat yang digambar (sisanya “+n lagi”)
 
-  let asalHalaman = null;
   let zamanAktif = null;
   let kataAktif = '';
   let terbuka = false;
@@ -88,21 +87,7 @@ window.ANodesLinimasaTampilan = (function () {
     if (!h) return false;
     if (!pluginAktif()) { toast('💡 Pasang plugin 🕒 Linimasa Sejarah dahulu'); return false; }
 
-    asalHalaman = null;
-    document.querySelectorAll('body > .app').forEach(el => {
-      if (el !== h && !el.hidden && !asalHalaman) asalHalaman = el.id;
-    });
-
-    if (window.ANodesEditor && window.ANodesEditor.ingatPosisi) {
-      try { window.ANodesEditor.ingatPosisi(); } catch (e) {}
-    }
-    if (window.ANodesKamusTampilan && window.ANodesKamusTampilan.dariKamus &&
-        window.ANodesKamusTampilan.dariKamus()) {
-      try { window.ANodesKamusTampilan.pulihDariAlkitab(); } catch (e) {}
-    }
-
-    document.querySelectorAll('body > .app').forEach(el => { if (el !== h) el.hidden = true; });
-    h.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(h);
     terbuka = true;
 
     muatKeadaan();
@@ -111,30 +96,8 @@ window.ANodesLinimasaTampilan = (function () {
   }
 
   function tutupHalaman() {
-    const h = hal();
-    if (h) h.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(hal());
     terbuka = false;
-
-    const tujuan = asalHalaman;
-    asalHalaman = null;
-
-    if (tujuan && tujuan !== 'app-utama') {
-      const t = document.getElementById(tujuan);
-      if (t) {
-        t.hidden = false;
-        if (tujuan === 'baca-alkitab') {
-          const A = tampilAlkitab();
-          if (A && A.bukaHalaman) { try { A.bukaHalaman(); } catch (e) {} }
-        }
-        return true;
-      }
-    }
-
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
-    if (window.ANodesEditor && window.ANodesEditor.pulihPosisi) {
-      try { window.ANodesEditor.pulihPosisi(); } catch (e) {}
-    }
     return true;
   }
 
@@ -394,9 +357,7 @@ window.ANodesLinimasaTampilan = (function () {
   }
 
   function bersihkan() {
-    const h = hal();
-    if (h) h.hidden = true;
-    terbuka = false;
+    tutupHalaman();
     const isi = wadahIsi();
     if (isi) isi.innerHTML = '';
     const s = wadahSaring();
@@ -415,7 +376,10 @@ window.ANodesLinimasaTampilan = (function () {
       kembali.addEventListener('click', tutupHalaman);
     }
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && terbuka) { e.preventDefault(); tutupHalaman(); }
+      if (!e.defaultPrevented && e.key === 'Escape' && terbuka && hal()?.hidden === false) {
+        e.preventDefault();
+        tutupHalaman();
+      }
     });
   }
 

@@ -111,6 +111,78 @@
     }
   }
 
+  const asalPlugin = new WeakMap();
+
+  function bukaHalamanPlugin(halaman) {
+    if (!halaman || !halaman.hidden) return;
+    const terlihat = [...badan.querySelectorAll(':scope > .app')].filter(el => !el.hidden);
+    asalPlugin.set(halaman, {
+      terlihat, wilayah: wilayahAktif(), fokus: document.activeElement,
+      lebar: lebar.matches, pembacaRuang, kembaliKePosisiCatatan,
+      posisiCatatan: catatan.hidden ? gulirCatatan : editor.scrollTop,
+      posisiAlkitab: alkitab.hidden ? gulirAlkitab : bacaan.scrollTop,
+      isiAlkitab: bacaan.firstElementChild
+    });
+    terlihat.forEach(el => { el.hidden = true; });
+    halaman.hidden = false;
+    terapkanTataLetak();
+    halaman.tabIndex = -1;
+    halaman.focus({ preventScroll: true });
+  }
+
+  function asalHalamanPlugin(halaman) {
+    const asal = asalPlugin.get(halaman);
+    if (!asal) return null;
+    if (asal.wilayah === 'alkitab') return alkitab;
+    if (asal.wilayah === 'catatan') return catatan;
+    return asal.terlihat[0] || null;
+  }
+
+  function tutupHalamanPlugin(halaman) {
+    if (!halaman) return;
+    const asal = asalPlugin.get(halaman);
+    asalPlugin.delete(halaman);
+    if (halaman.hidden) return;
+    halaman.hidden = true;
+    const terlihat = asal ? asal.terlihat.filter(el => el.parentElement === badan) : [];
+    if (!terlihat.length) terlihat.push(catatan);
+    terlihat.forEach(el => { el.hidden = false; });
+
+    if (asal && asal.wilayah) {
+      terakhir = asal.wilayah;
+      pembacaRuang = asal.pembacaRuang;
+      kembaliKePosisiCatatan = asal.kembaliKePosisiCatatan;
+      gulirCatatan = asal.posisiCatatan;
+      gulirAlkitab = asal.isiAlkitab === bacaan.firstElementChild ? asal.posisiAlkitab : null;
+      // Pilih panel untuk lebar saat ini sebelum mengembalikan posisi gulir.
+      if (!lebar.matches && !catatan.hidden && !alkitab.hidden) {
+        catatan.hidden = asal.wilayah === 'alkitab';
+        alkitab.hidden = !catatan.hidden;
+      } else if (!asal.lebar && lebar.matches && pembacaRuang) {
+        catatan.hidden = alkitab.hidden = false;
+        kembaliKePosisiCatatan = false;
+      }
+      terapkanTataLetak();
+      if (!catatan.hidden && gulirCatatan !== null) {
+        editor.scrollTop = gulirCatatan;
+        gulirCatatan = null;
+      }
+      if (!alkitab.hidden && gulirAlkitab !== null) {
+        bacaan.scrollTop = gulirAlkitab;
+        gulirAlkitab = null;
+      }
+    } else {
+      terapkanTataLetak();
+    }
+
+    const fokus = asal && asal.fokus;
+    if (fokus && fokus !== badan && fokus.isConnected && !fokus.closest('[hidden], :disabled') && fokus.getClientRects().length) {
+      fokus.focus({ preventScroll: true });
+    } else if (!catatan.hidden || !alkitab.hidden) {
+      (wilayahAktif() === 'alkitab' ? bacaan : editor).focus({ preventScroll: true });
+    }
+  }
+
   function bukaAlkitab() {
     const sudahBaca = !alkitab.hidden;
     // Navigasi ayat baru mengatur gulirnya sendiri.
@@ -194,6 +266,7 @@
 
   window.ANodesRuang = {
     bukaCatatan, bukaAlkitab, tutupAlkitab, wilayahAktif,
+    bukaHalamanPlugin, tutupHalamanPlugin, asalHalamanPlugin,
     rujukanTampil, bukaRujukan, tabRujukanAktif, pilihAyat,
     get ayatAktif() { return alkitab.hidden ? null : ayatAktif; }
   };

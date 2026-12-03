@@ -7,15 +7,17 @@ Aplikasi catatan + Alkitab berbasis HTML/CSS/JS murni (tanpa server, tanpa frame
 - 13 plugin: penguat ayat · ayat terkait · kamus istilah · sejarah · peta · interlinear
   (Ibrani/Yunani/Perjanjian Baru) · paralel AYT · judul perikop · linimasa · bacaan 1 tahun · bookmark
 
-## Cara menjalankan
+## Buka langsung di browser
 
-Buka `index.html` langsung di browser (`file://`), atau layani sebagai situs statis:
+1. Jika aplikasi masih dalam ZIP, ekstrak seluruh isinya ke satu folder.
+2. Biarkan `index.html` sejajar dengan folder `css/`, `js/`, dan `plugin/`. Jangan pindahkan `index.html` sendirian: data Alkitab dan plugin berada di subfolder `plugin/`.
+3. Buka [index.html](index.html) dari folder itu di browser (`file://`). Di Android, pilih browser yang mengizinkan halaman lokal mengakses berkas pendampingnya. Tidak perlu menjalankan `start.bat`, `npm start`, server lokal, atau mengaktifkan sinkronisasi.
 
-```bash
-npx serve .
-```
+## Gunakan ruang kerja
 
-Tidak ada proses build. Semua data di `plugin/*/data/` sudah siap pakai.
+- Mulai dari lebar jendela 1.240 piksel CSS, Catatan berada di kolom tengah yang paling lebar. Pilih **Buka Alkitab** untuk membaca di kanan. Catatan, Alkitab, dan Rujukan dapat digulir secara terpisah.
+- Di kiri, pilih **Istilah** untuk mencari definisi. Pilih **↗** di samping ayat untuk melihat **Ayat Terkait**; memilih rujukan akan membuka ayat di Alkitab kanan tanpa menutup Catatan. Penyusun rangkaian tetap memakai halaman tersendiri.
+- Di bawah 1.240 piksel CSS, termasuk di HP atau saat jendela PC dipersempit, ANodes memakai tampilan satu halaman. Gunakan tombol kembali untuk menutup halaman plugin dan kembali ke konteks sebelumnya.
 
 ## Struktur
 

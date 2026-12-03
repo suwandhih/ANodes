@@ -63,7 +63,6 @@ window.ANodesBookmarkTampilan = (function () {
      Sebab terukur: `tutupHalaman()` SELALU memunculkan `#app-utama` (catatan),
      padahal halaman bookmark biasanya dibuka DARI halaman baca Alkitab.
      Sekarang halaman asal DIINGAT saat `bukaHalaman()` dan dipulihkan saat 🏠. */
-  let asalHalaman = null;     // id halaman tempat bookmark dibuka ('baca-alkitab' | 'app-utama' | …)
 
   // ------------------------------------------------------------
   // PESAN KECIL (toast) — pola sama seperti plugin lain
@@ -448,61 +447,26 @@ window.ANodesBookmarkTampilan = (function () {
   // ------------------------------------------------------------
   // HALAMAN 📌 BOOKMARK (halaman ke-9)
   // ------------------------------------------------------------
-  const HALAMAN_LAIN = ['app-utama', 'baca-alkitab', 'kerja-ayat', 'kamus-halaman',
-                        'penguat-halaman', 'sejarah-halaman', 'peta-halaman', 'doc-alkitab'];
-
   function bukaHalaman() {
     const hal = elHal();
     if (!hal) { pesan('⏳ Halaman bookmark belum siap'); return; }
-    // INGAT halaman asal SEBELUM disembunyikan (K81b) — supaya 🏠 bisa kembali
-    // ke Alkitab kalau halaman ini dibuka dari sana.
-    asalHalaman = null;
-    for (const id of HALAMAN_LAIN) {
-      const el = document.getElementById(id);
-      if (el && !el.hidden) { asalHalaman = id; break; }
-    }
-    // sembunyikan halaman lain
-    HALAMAN_LAIN.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.hidden = true;
-    });
-    hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(hal);
     segarkanTombolKembali();
     gambarDaftar();
   }
 
   function tutupHalaman() {
-    const hal = elHal();
-    if (hal) hal.hidden = true;
-    // K81b — kembali ke halaman ASAL (Alkitab), bukan selalu ke catatan.
-    const asal = asalHalaman;
-    asalHalaman = null;
-    if (asal && asal !== 'app-utama') {
-      const el = document.getElementById(asal);
-      if (el) {
-        el.hidden = false;
-        // halaman baca Alkitab: pastikan isinya masih ada (kalau kosong, gambar ulang)
-        if (asal === 'baca-alkitab') {
-          const t = tampilanAlkitab();
-          if (t && typeof t.bukaHalaman === 'function' && !document.querySelector('#baca-isi .ay-judul')) {
-            try { t.bukaHalaman(); } catch (e) {}
-          }
-        }
-        return;
-      }
-    }
-    const u = document.getElementById('app-utama');
-    if (u) u.hidden = false;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
   }
 
   // Judul tombol 🏠 menyesuaikan halaman asal (biar pengguna tahu ke mana)
   function segarkanTombolKembali() {
     const b = document.getElementById('bm-kembali');
     if (!b) return;
-    const keAlkitab = asalHalaman === 'baca-alkitab';
-    b.title = keAlkitab
+    const asal = window.ANodesRuang.asalHalamanPlugin(elHal());
+    b.title = asal?.id === 'baca-alkitab'
       ? 'Kembali ke bacaan Alkitab (Esc / Ctrl+B)'
-      : 'Kembali ke catatan (Esc / Ctrl+B)';
+      : 'Kembali ke tampilan sebelumnya (Esc / Ctrl+B)';
   }
 
   function gambarDaftar() {
@@ -756,8 +720,7 @@ window.ANodesBookmarkTampilan = (function () {
     pilih = [];
     editId = null;
     mode = 'tandai';
-    const hal = elHal();
-    if (hal) hal.hidden = true;
+    tutupHalaman();
   }
 
   // ------------------------------------------------------------
@@ -867,8 +830,8 @@ window.ANodesBookmarkTampilan = (function () {
     if (b) b.addEventListener('click', tutupHalaman);
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && hal && !hal.hidden) { tutupHalaman(); return; }
-      if (e.ctrlKey && (e.key === 'b' || e.key === 'B') && hal && !hal.hidden) {
+      if (e.defaultPrevented || !hal || hal.hidden) return;
+      if (e.key === 'Escape' || (e.ctrlKey && (e.key === 'b' || e.key === 'B'))) {
         e.preventDefault();
         tutupHalaman();
       }
@@ -891,7 +854,7 @@ window.ANodesBookmarkTampilan = (function () {
     VERSI,
     hidupkan, hias, bersihkan, siapkanOtomatis,
     bukaHalaman, tutupHalaman, gambarDaftar,
-    _asalHalaman: () => asalHalaman,
+    _asalHalaman: () => window.ANodesRuang.asalHalamanPlugin(elHal())?.id ?? null,
     pasangTombolNavbar, sakelarBar, bukaBar, tutupBar,
     klikAyat, simpanSekarang, mulaiEdit, salinKeCatatan, hapusBookmark,
     tanyaCatatan,

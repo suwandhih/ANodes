@@ -40,18 +40,10 @@ window.ANodesPetaTampilan = (function () {
     toast._tPeta = setTimeout(() => toast.classList.remove('tampil'), 2200);
   }
 
-  /* sembunyikan semua halaman lain (pola SAMA halaman sejarah/kamus) */
-  function sembunyikanLain() {
-    document.querySelectorAll('body > .app').forEach(a => {
-      if (a !== elHal()) a.hidden = true;
-    });
-  }
-
   function bukaHalaman() {
     const hal = elHal();
     if (!hal) { pesan('⚠️ Halaman peta belum ada di index.html'); return false; }
-    sembunyikanLain();
-    hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(hal);
     hal.scrollTop = 0;
     halamanAktif = true;
     /* ⚠️ Peta WAJIB digambar ulang sesudah halaman tampil — kalau digambar
@@ -110,11 +102,8 @@ window.ANodesPetaTampilan = (function () {
   }
 
   function tutupHalaman() {
-    const hal = elHal();
-    if (hal) hal.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
     halamanAktif = false;
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
   }
 
   /** pintu plugin (🧩 ▼ / gudang plugin) */
@@ -416,11 +405,7 @@ window.ANodesPetaTampilan = (function () {
        ❌ Tidak menyentuh catatan; hanya menutup halaman & membuang hiasan.
      ------------------------------------------------------------ */
   function bersihkan() {
-    const hal = elHal();
-    if (hal) hal.hidden = true;
-    halamanAktif = false;
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
+    tutupHalaman();
     /* K69 b–e — buang tombol 📍 & kolom mini-peta dari halaman baca */
     bersihkanBaca(document.getElementById('baca-isi'));
   }

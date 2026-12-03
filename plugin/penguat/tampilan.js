@@ -409,17 +409,10 @@ window.ANodesPenguatTampilan = (function () {
   /* ------------------------------------------------------------
      Halaman: buka & tutup
      ------------------------------------------------------------ */
-  function sembunyikanLain() {
-    document.querySelectorAll('body > .app').forEach(a => {
-      if (a !== halaman()) a.hidden = true;
-    });
-  }
-
   function bukaHalaman() {
     const hal = halaman();
     if (!hal) { pesan('⚠️ Halaman penguat belum ada di index.html'); return false; }
-    sembunyikanLain();
-    hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(hal);
     hal.scrollTop = 0;
     aktif = true;
     return true;
@@ -436,8 +429,7 @@ window.ANodesPenguatTampilan = (function () {
     if (ed && typeof ed.lepasPenghiasTanda === 'function') {
       try { ed.lepasPenghiasTanda(hiasCatatan); } catch (e) {}
     }
-    const hal = halaman();
-    if (hal) hal.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(halaman());
     // K54/K55d — buang hiasan penguat dari halaman baca:
     //   • kotak penguat yang sedang terbuka
     //   • sisa wadah tombol versi lama (K54)
@@ -462,10 +454,9 @@ window.ANodesPenguatTampilan = (function () {
   }
 
   function tutupHalaman() {
-    // catatan dikembalikan seperti semula (mandiri: tidak ada yang diubah)
-    bersihkan();
-    const utama = el('app-utama');
-    if (utama) utama.hidden = false;
+    // Menutup halaman mandiri bukan melepas hiasan Penguat dari bacaan dan catatan.
+    aktif = false;
+    window.ANodesRuang.tutupHalamanPlugin(halaman());
   }
 
   /* ------------------------------------------------------------
@@ -1147,7 +1138,7 @@ window.ANodesPenguatTampilan = (function () {
 
     // Esc / Ctrl+B = kembali (sama seperti halaman baca Alkitab)
     document.addEventListener('keydown', (e) => {
-      if (!aktif) return;
+      if (e.defaultPrevented || !aktif || halaman()?.hidden !== false) return;
       if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'b')) {
         e.preventDefault();
         tutupHalaman();

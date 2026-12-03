@@ -51,64 +51,17 @@ window.ANodesBacaTampilan = (function () {
 
   // ------------------------------------------------------------
   // BUKA / TUTUP HALAMAN
-  //   ⚠️ halaman lain WAJIB disembunyikan sendiri (pindahKeBaca() hanya
-  //      mengurus #app-utama & #baca-alkitab — pelajaran K81b).
   // ------------------------------------------------------------
-  let asalHalaman = null;
-
   function bukaHalaman() {
     const h = hal();
     if (!h) return false;
-
-    // ingat halaman mana yang sedang tampil SEBELUM disembunyikan
-    asalHalaman = null;
-    const semua = document.querySelectorAll('body > .app');
-    for (const el of semua) {
-      if (el !== h && !el.hidden) { asalHalaman = el.id; break; }
-    }
-
-    // ingat posisi di catatan (untuk 🏠)
-    if (window.ANodesEditor && window.ANodesEditor.ingatPosisi) {
-      try { window.ANodesEditor.ingatPosisi(); } catch (e) {}
-    }
-    // Alkitab tidak lagi “dipinjamkan” ke halaman lain
-    if (window.ANodesKamusTampilan && window.ANodesKamusTampilan.dariKamus &&
-        window.ANodesKamusTampilan.dariKamus()) {
-      try { window.ANodesKamusTampilan.pulihDariAlkitab(); } catch (e) {}
-    }
-
-    semua.forEach(el => { if (el !== h) el.hidden = true; });
-    h.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(h);
     gambar();
     return true;
   }
 
   function tutupHalaman() {
-    const h = hal();
-    if (h) h.hidden = true;
-
-    const tujuan = asalHalaman;
-    asalHalaman = null;
-
-    if (tujuan && tujuan !== 'app-utama') {
-      const t = document.getElementById(tujuan);
-      if (t) {
-        t.hidden = false;
-        // halaman Alkitab perlu digambar ulang kalau isinya kosong
-        if (tujuan === 'baca-alkitab') {
-          const A = tampilAlkitab();
-          if (A && A.bukaHalaman) { try { A.bukaHalaman(); } catch (e) {} }
-        }
-        return true;
-      }
-    }
-
-    // bawaan: kembali ke catatan
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
-    if (window.ANodesEditor && window.ANodesEditor.pulihPosisi) {
-      try { window.ANodesEditor.pulihPosisi(); } catch (e) {}
-    }
+    window.ANodesRuang.tutupHalamanPlugin(hal());
     return true;
   }
 
@@ -165,6 +118,8 @@ window.ANodesBacaTampilan = (function () {
       document.querySelectorAll('body > .app').forEach(a => { a.hidden = true; });
       h.hidden = false;
       gambar();
+      const isi = wadahIsi();
+      if (isi && info) isi.scrollTop = info.gulir ?? 0;
       return true;
     }
 
@@ -441,16 +396,17 @@ window.ANodesBacaTampilan = (function () {
 
       const ref = { no: b.dari.k, pasal: b.dari.p, ayat1: 0, ayat2: 0 };
 
-      // sembunyikan halaman ini lebih dulu (pelajaran K81b)
-      const hh = hal();
-      if (hh) hh.hidden = true;
-
-      if (T.bukaHalaman) { try { T.bukaHalaman(); } catch (e) {} }
-      if (T.bukaRentang) {
-        try { T.bukaRentang(ref); } catch (e) {}
-      } else if (T.gambarPasal) {
-        try { T.gambarPasal(b.dari.k, b.dari.p, 0, true); } catch (e) {}
+      const A = window.ANodesAlkitab;
+      if (!A || !A.siap || !A.siap()) {
+        toast('⏳ Menyiapkan data Alkitab…');
+        return false;
       }
+      const hh = hal();
+      if (hh && !hh.hidden) {
+        T.ingatAsalAyat({ jenis: JENIS_HAL, gulir: wadahIsi()?.scrollTop ?? 0 });
+        hh.hidden = true;
+      }
+      T.bukaRentang(ref);
       return true;
     }
 
@@ -614,7 +570,7 @@ window.ANodesBacaTampilan = (function () {
 
     document.addEventListener('keydown', (e) => {
       const hh = hal();
-      if (!hh || hh.hidden) return;
+      if (e.defaultPrevented || !hh || hh.hidden) return;
       if (e.key === 'Escape' || (e.ctrlKey && (e.key === 'b' || e.key === 'B'))) {
         e.preventDefault();
         tutupHalaman();
@@ -654,17 +610,11 @@ window.ANodesBacaTampilan = (function () {
 
   function bersihkan() {
     const h = hal();
-    if (h) {
-      h.hidden = true;
-      delete h.dataset.btSiap;
-    }
+    tutupHalaman();
+    if (h) delete h.dataset.btSiap;
     const w = wadahIsi();
     if (w) w.innerHTML = '';
     hariDilihat = null;
-    asalHalaman = null;
-    // kalau halaman ini sedang tampil, kembalikan ke catatan
-    const utama = document.getElementById('app-utama');
-    if (utama && utama.hidden) utama.hidden = false;
   }
 
   // ------------------------------------------------------------
@@ -685,6 +635,6 @@ window.ANodesBacaTampilan = (function () {
       pasangTombolNavbar, bukaDariAlkitab, pulihDariAlkitab, segarkanTombolNavbar,
       daftarkanPemulih,
       // pembaca keadaan untuk uji
-      _hal: hal, _asal: () => asalHalaman
+      _hal: hal, _asal: () => window.ANodesRuang.asalHalamanPlugin(hal())?.id ?? null
     };
 })();

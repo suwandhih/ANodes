@@ -13,6 +13,7 @@ This file is the primary instruction document the AI agent reads on every turn. 
 ## Conventions
 - ANodes is a static HTML/CSS/JavaScript app with a separately deployed Cloudflare sync Worker. Preserve the npm lockfile and the direct `index.html` entry point.
 - `js/ruang-kerja.js` owns Catatan–Alkitab navigation and the 1,240 CSS px breakpoint (240 px references, 500 px notes, 460 px reader, 40 px gutters). Keep the existing `.app` roots as direct children of `body` for plugin compatibility; the single-page layout retains its 480 px maximum width. The desktop Istilah tab reuses a single movable Kamus content node. The Ayat Terkait tab consumes the workspace's active verse and shares the plugin's Bible-order sorting; the existing chain composer remains separate.
+- Standalone plugin pages use `ANodesRuang.bukaHalamanPlugin` and `tutupHalamanPlugin` to recover the originating pane(s), focus, and scroll. Keep intentional destinations such as sending a verse to Catatan separate from ordinary Back.
 - Foundry Preview runs `npm run dev` with the platform-assigned `PORT`. The Node 24 Preview server in `.cdf/preview.mts` omits live sync from the served page and must not expose the sync source or Worker files. It does not change the deployed site or Worker.
 - TypeScript and Node type declarations are development-only dependencies for the strict Preview check (`npm run check`).
 

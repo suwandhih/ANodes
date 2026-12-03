@@ -1124,6 +1124,8 @@ window.ANodesAyatTerkaitTampilan = (function () {
   // modal hapus (gaya modal ANodes) — dibuat sekali
   function pastikanModal() {
     if (document.getElementById('at-modal-hapus')) return;
+    const baca = document.getElementById('baca-alkitab');
+    if (!baca) return;
     const bg = document.createElement('div');
     bg.className = 'modal-bg at-hapus-modal';
     bg.id = 'at-modal-hapus';
@@ -1134,12 +1136,19 @@ window.ANodesAyatTerkaitTampilan = (function () {
         '<div class="m-isi at-hapus-isi"></div>' +
         '<div class="m-kaki at-hapus-aksi"></div>' +
       '</div>';
-    document.body.appendChild(bg);
+    baca.appendChild(bg);
     bg.querySelector('.at-hapus-tutup').addEventListener('click', tutupHapus);
     bg.addEventListener('click', (e) => { if (e.target === bg) tutupHapus(); });
+    const sedangBuka = () => bg.classList.contains('buka');
+    new MutationObserver(() => {
+      if (baca.hidden && sedangBuka()) tutupHapus();
+    }).observe(baca, { attributes: true, attributeFilter: ['hidden'] });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && bg.classList.contains('buka')) tutupHapus();
-    });
+      if (e.key !== 'Escape' || baca.hidden || !sedangBuka()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tutupHapus();
+    }, true);
   }
 
   function pasangPanelRujukan() {

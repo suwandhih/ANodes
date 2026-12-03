@@ -288,18 +288,10 @@ window.ANodesSejarahTampilan = (function () {
        • dilepas plugin ⇒ halaman ditutup & hiasan dibuang
      ============================================================ */
 
-  // sembunyikan semua halaman lain (pola SAMA halaman penguat/kamus)
-  function sembunyikanLain() {
-    document.querySelectorAll('body > .app').forEach(a => {
-      if (a !== elHal()) a.hidden = true;
-    });
-  }
-
   function bukaHalaman() {
     const hal = elHal();
     if (!hal) { pesan('⚠️ Halaman sejarah belum ada di index.html'); return false; }
-    sembunyikanLain();
-    hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(hal);
     hal.scrollTop = 0;
     halamanAktif = true;
     return true;
@@ -310,12 +302,8 @@ window.ANodesSejarahTampilan = (function () {
     bersihkanTandaCari();
     kataCari = '';
     segarkanInfoCari();
-    const hal = elHal();
-    if (hal) hal.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
     halamanAktif = false;
-    // kembali ke catatan (pola halaman penguat: catatan tidak pernah diubah)
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
   }
 
   // gambar seluruh isi halaman mandiri: pengantar + pintasan 66 kitab
@@ -391,7 +379,9 @@ window.ANodesSejarahTampilan = (function () {
     const m = window.ANodesAlkitab;
     const buka = () => {
       const hal = elHal();
-      if (hal) hal.hidden = true;
+      if (!hal || hal.hidden) return;
+      a.ingatAsalAyat({ jenis: 'sejarah', gulir: elSJ()?.scrollTop ?? 0 });
+      hal.hidden = true;
       halamanAktif = false;
       // K56 — halaman ini BUKAN halaman baca; jangan tinggalkan penanda
       bersihkanTandaHalaman();
@@ -587,7 +577,7 @@ window.ANodesSejarahTampilan = (function () {
 
     // Esc / Ctrl+B = kembali (sama seperti halaman baca Alkitab & penguat)
     document.addEventListener('keydown', (e) => {
-      if (!halamanAktif) return;
+      if (e.defaultPrevented || !halamanAktif || elHal()?.hidden !== false) return;
       if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'b')) {
         const baris = document.getElementById('sj-cari-baris');
         // Esc saat kotak cari terbuka = bersihkan cari dulu (jangan tinggalkan halaman)
@@ -810,8 +800,7 @@ window.ANodesSejarahTampilan = (function () {
     // K56 — buang tanda tautan ayat dari isi halaman mandiri
     bersihkanTandaHalaman();
     // K55c — tutup halaman mandiri & kosongkan isinya
-    const hal = elHal();
-    if (hal) hal.hidden = true;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
     halamanAktif = false;
     const sj = elSJ();
     if (sj) sj.innerHTML = '';

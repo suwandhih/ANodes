@@ -74,24 +74,12 @@ const ANodesBerkas = (() => {
   function buka() {
     const hal = elHal();
     if (!hal) return;
-    // sembunyikan halaman lain yang sedang tampil (pola sama seperti
-    // halaman plugin lain — halaman ini menyembunyikan DIRINYA SENDIRI
-    // saat pindah, dan menyembunyikan yang lain saat dibuka).
-    ['app-utama', 'baca-alkitab', 'kerja-ayat', 'kamus-halaman',
-     'penguat-halaman', 'sejarah-halaman', 'peta-halaman',
-     'baca1tahun-halaman', 'bookmark-halaman'].forEach(id => {
-      const e = document.getElementById(id);
-      if (e) e.hidden = true;
-    });
-    hal.hidden = false;
+    window.ANodesRuang.bukaHalamanPlugin(hal);
     gambar();
   }
 
   function tutup() {
-    const hal = elHal();
-    if (hal) hal.hidden = true;
-    const utama = document.getElementById('app-utama');
-    if (utama) utama.hidden = false;
+    window.ANodesRuang.tutupHalamanPlugin(elHal());
   }
 
   // ------------------------------------------------------------
@@ -164,11 +152,7 @@ const ANodesBerkas = (() => {
       bBuka.className = 'ss-buka';
       bBuka.textContent = '🌿 Buka';
       bBuka.title = 'Buka lagi rantai ini di halaman kerja';
-      bBuka.addEventListener('click', () => {
-        const hal = elHal();
-        if (hal) hal.hidden = true;
-        k.bukaSimpanan(s.id);
-      });
+      bBuka.addEventListener('click', () => k.bukaSimpanan(s.id));
       aks.appendChild(bBuka);
 
       // + Ayat — kirim isi rantai ke CATATAN (jalur K40)
@@ -227,8 +211,6 @@ const ANodesBerkas = (() => {
     kait('bk-kerja', 'click', () => {
       const k = mesinKerja();
       if (!k) { pesan('⚠️ Plugin 🔗 Ayat Terkait belum dipasang'); return; }
-      const hal = elHal();
-      if (hal) hal.hidden = true;
       k.buka(null, null);
       if (typeof k.hidupkan === 'function') k.hidupkan();
     });
@@ -249,7 +231,7 @@ const ANodesBerkas = (() => {
     // Esc = kembali ke catatan (pola sama seperti halaman plugin lain)
     document.addEventListener('keydown', (e) => {
       const hal = elHal();
-      if (!hal || hal.hidden) return;
+      if (e.defaultPrevented || !hal || hal.hidden) return;
       if (e.key === 'Escape') { e.preventDefault(); tutup(); }
     });
   }
