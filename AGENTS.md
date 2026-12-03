@@ -17,6 +17,7 @@ This file is the primary instruction document the AI agent reads on every turn. 
 - Standalone plugin pages use `ANodesRuang.bukaHalamanPlugin` and `tutupHalamanPlugin` to recover the originating pane(s), focus, and scroll. Keep intentional destinations such as sending a verse to Catatan separate from ordinary Back.
 - Foundry Preview runs `npm run dev` with the platform-assigned `PORT`. The Node 24 Preview server in `.cdf/preview.mts` omits live sync from the served page and must not expose the sync source or Worker files. It does not change the deployed site or Worker.
 - TypeScript and Node type declarations are development-only dependencies for the strict Preview check (`npm run check`).
+- The separately packaged Cloudflare sync Worker starts at `worker/src/index.ts`; its npm check, simulated OIDC/SQL tests, Wrangler dry-run, and activation boundaries are documented in `worker/README.md`. It uses a new `anodes_v1_*` Turso namespace and an explicit additive migration. Never deploy the historic Worker or run migrations against a live database without owner approval.
 
 ## Maintenance checklist for the agent
 - The runtime auto-injects a fresh `<workspace_map>` every turn — do NOT hand-maintain a file tree here.

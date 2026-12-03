@@ -1,101 +1,26 @@
-# ☁️ K77 — Sinkron Turso lewat Cloudflare Worker
+# Worker sinkronisasi ANodes
 
-> Perantara supaya **token Turso tidak ditanam di berkas ANodes** (berkas itu dikirim ke HP).
+Worker baru melayani hanya `/api/sinkron/*`. Rute lama dan tabel `sinkron` tidak dipakai oleh layanan baru. `worker.js` adalah sumber historis, bukan titik masuk untuk pemasangan baru. Tidak ada pemasangan, perubahan layanan, atau migrasi database aktif dari perubahan kode ini.
 
-## ✅ SUDAH TERPASANG (30 Okt 2026) — tinggal isi di ANodes
+## Uji lokal tanpa layanan aktif
 
-| Hal | Nilai |
-|---|---|
-| **Alamat Worker** | `https://anodes-sync.suwandhih.workers.dev` |
-| **Kunci aplikasi** | `anodes-suwandhi-2026` |
-| Database Turso | `libsql://anodes-suwandhi.aws-ap-southeast-1.turso.io` (Singapore) |
-| Tabel | `sinkron` (dibuat otomatis) |
-| Variabel Worker | `TURSO_URL` · `TURSO_TOKEN` · `KUNCI_APP` — **ketiganya Secret** ✅ |
+Dari folder `worker`, dengan Node 24:
 
-**Yang perlu dilakukan di ANodes (sekali saja):**
-**File ▼ → ☁️ Sinkron…** → isi **Alamat Worker** + **Kunci aplikasi** di atas →
-**Uji sambungan** (harus muncul ✅) → selesai.
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+```
 
-**Sudah diuji 30 Okt 2026:** Worker tanpa kunci ⇒ **401** · dengan kunci ⇒ **200** ·
-tulis 1 kunci ⇒ `{"ok":true,"ditulis":1}` · baca kembali ⇒ data utuh ·
-tabel `sinkron` terbuat di Turso · ANodes ⇄ Worker ⇒ *"Sambungan berhasil · 1 kunci di server"* ·
-sinkron penuh ⇒ *"4 kunci terkirim · 1 catatan masuk"* ✅
+Pengujian memakai penerbit OIDC simulasi dengan token bertanda tangan dan SQLite dalam memori yang menjalankan SQL migrasi yang sama. `npm run build` memakai `wrangler deploy --dry-run` dan menghasilkan paket Worker di `.build/`; tidak memasang layanan. Simulasi tidak membuktikan pengiriman PIN Cloudflare, kebijakan Cloudflare Access, penerimaan callback pada origin sebenarnya, atau koneksi Turso aktif.
 
-⚠️ **`_kredensial.json`** di folder ini memuat token — **JANGAN dikirim ke siapa pun** dan
-**tidak ikut** ke `ANodes-1berkas.html` (sudah diperiksa: token **tidak ada** di berkas HP).
+## Batas pemasangan
 
----
+- Konfigurasi bawaan menonaktifkan URL `workers.dev` serta URL pratinjau Worker. Tanpa konfigurasi lengkap dan `SYNC_ENABLED=true`, status adalah `unavailable` dan rute lainnya tidak memulai login atau membuka Turso. Arahkan hanya `/api/sinkron/*` dari origin HTTPS yang disetujui. Catat origin dalam `SYNC_ORIGINS` (dipisahkan koma, tanpa garis miring akhir) dan daftarkan callback persis `<origin>/api/sinkron/auth/callback` pada satu penerbit. Tidak ada CORS atau penggunaan cookie lintas situs.
+- Penerus server opsional mempunyai origin masuk HTTPS tersendiri (`SYNC_PROXY_ORIGIN`) dan dipetakan ke satu origin publik yang diizinkan (`SYNC_PROXY_PUBLIC_ORIGIN`). Server meneruskan hanya jalur API itu, mengirim pengenal `X-ANodes-Sync-Proxy` dari rahasia `SYNC_PROXY_SECRET`, tidak menggunakan header tersebut dari browser, dan tidak mengikuti redirect. Pertahankan `Origin`, cookie, query callback, serta masing-masing header `Set-Cookie`. Jangan gunakan penerus Preview untuk data asli tanpa persetujuan terpisah. Gunakan lingkungan uji terisolasi.
+- Worker memerlukan `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `TURSO_URL`, `TURSO_TOKEN`, dan `SYNC_SEAL_SECRET`. Simpan rahasia hanya di konfigurasi server. `SYNC_SEAL_SECRET` dan, bila ada, `SYNC_PROXY_SECRET` masing-masing berupa nilai acak independen dari setidaknya 32 byte (misalnya 43 karakter base64url). Worker hanya menerima OIDC code flow dengan PKCE S256 yang diumumkan, penandatanganan RS256, autentikasi `client_secret_post`, dan klaim Boolean `email_verified: true`. Sebelum mengaktifkan, buktikan kecocokan ini, kebijakan PIN dan undangan, kedua callback, serta biaya pada akun pemilik; jangan melonggarkan verifikasi bila kandidat tidak cocok.
+- Setelah izin pemilik, jalankan [migrasi aditif](migrations/001_sync_v1.sql) secara eksplisit pada database yang dituju. Tidak ada pembuatan tabel saat startup atau permintaan API. Siapkan undangan secara administratif pada `anodes_v1_invite` menggunakan email contoh untuk pengujian. Buang spasi tepi, ubah hanya domain menjadi huruf kecil, dan jangan menyalin baris dari `sinkron`. Penonaktifan `enabled` atau `account_enabled` mencabut semua sesi ANodes akun itu; pemilik juga perlu mencabut akses di penyedia. Mengaktifkan undangan lagi tidak menghidupkan sesi lama. Awal login dibatasi sepuluh kali per sepuluh menit per origin dan alamat koneksi Cloudflare; trafik via penerus dapat berbagi satu batas.
+- Sebelum peralihan yang disetujui, nonaktifkan rute atau Worker **lama** yang masih menerima kunci aplikasi bersama, rotasi kunci itu dan kredensial lama yang perlu diganti, lalu pastikan panggilan lama tidak lagi diterima. Jangan menghapus tabel atau menyalin catatan lama otomatis. Jika perlu kembali, nonaktifkan rute baru dengan `SYNC_ENABLED` dan pertahankan cadangan/impor JSON serta mode offline; jangan menghidupkan kembali rute berkunci bersama.
 
-## 1. Yang harus disiapkan (kalau mau mengulang dari nol)
-
-| # | Hal | Dari mana |
-|---|---|---|
-| 1 | **URL database** `libsql://<db>-<org>.turso.io` | Dasbor Turso → pilih database → **Connect** / **URL** |
-| 2 | **Auth token** | Dasbor Turso → database → **Create Token** |
-| 3 | **Akun Cloudflare** | sudah punya ✅ |
-| 4 | **Kunci aplikasi** (kata sandi bebas) | Bapak tentukan sendiri, mis. `anodes-suwandhi-2026` |
-
-⚠️ **`https://app.turso.tech/suwandhi?branches=1` BUKAN alamat database** — itu halaman dasbor.
-Alamat database selalu berbentuk **`libsql://…`**.
-
-## 2. Deploy Worker (±5 menit)
-
-1. Dasbor Cloudflare → **Workers & Pages** → **Create** → **Worker**
-2. Beri nama, mis. `anodes-sync`
-3. **Edit code** → hapus isi bawaan → tempel **seluruh isi `worker.js`**
-4. **Deploy**
-5. Masuk **Settings → Variables and Secrets**, tambahkan **3**:
-
-| Nama | Nilai |
-|---|---|
-| `TURSO_URL` | `libsql://<db>-<org>.turso.io` |
-| `TURSO_TOKEN` | token dari Turso |
-| `KUNCI_APP` | kata sandi pilihan Bapak |
-
-6. **Deploy ulang** (supaya variabel terbaca)
-7. Catat alamat Worker, mis. `https://anodes-sync.<nama>.workers.dev`
-
-## 3. Pasang di ANodes
-
-Menu **File → ☁️ Sinkron…** → isi:
-
-| Kolom | Isi |
-|---|---|
-| Alamat Worker | `https://anodes-sync.<nama>.workers.dev` |
-| Kunci aplikasi | sama dengan `KUNCI_APP` |
-
-Lalu tekan **Simpan pengaturan** → **Uji sambungan**.
-
-## 4. Cara kerja sinkron
-
-| Hal | Perilaku |
-|---|---|
-| **Otomatis** | setiap catatan disimpan (auto-save 700 ms) → dikirim ke server (tertunda 3 detik) |
-| **Manual** | tombol **☁️ Sinkron sekarang** kapan pun perlu |
-| **Saat aplikasi dibuka** | otomatis mengambil data terbaru dari server |
-| **Bentrok** (PC & HP mengubah catatan yang sama) | **yang `waktu`-nya lebih baru menang** — per catatan, bukan seluruh berkas |
-| **Anti-dobel** | catatan dicocokkan per **`id`**, jadi tidak muncul 2× |
-| **Tanpa internet** | tetap jalan normal (offline) — sinkron menyusul saat online |
-
-## 5. Yang disinkronkan
-
-| Kunci | Isi |
-|---|---|
-| `anodes-catatan-v1` | ✅ catatan (id · judul · isi · kategori · waktu) |
-| `anodes-setting-v1` | ✅ huruf · kecerahan · pintasan |
-| `anodes-kamus-pribadi` | ✅ istilah buatan pengguna |
-| `anodes-rantai-v1` | ✅ rantai ayat tersimpan |
-
-❌ **Tidak** disinkronkan: data Alkitab 23 MB (sudah ada di tiap perangkat), posisi baca terakhir,
-pilihan tampilan, plugin terpasang, editan berkas `.md` proyek.
-
-## 6. Kalau ada masalah
-
-| Gejala | Sebab & jalan |
-|---|---|
-| `Kunci aplikasi salah` | `KUNCI_APP` di Worker ≠ yang diisi di ANodes |
-| `TURSO_URL / TURSO_TOKEN belum diisi` | variabel belum ditambahkan / belum deploy ulang |
-| `Turso menolak (401)` | token salah atau kedaluwarsa → buat token baru |
-| `Turso menolak (404)` | `TURSO_URL` salah — pastikan bentuknya `libsql://…` |
-| `Failed to fetch` | alamat Worker salah, atau Worker belum deploy |
-| Data tidak muncul di perangkat lain | tekan **☁️ Sinkron sekarang** di kedua perangkat |
+Isi catatan disimpan sebagai data dan dikirim hanya sebagai JSON; halaman dan alur impor wajib menyaring HTML catatan sebelum merendernya. Tombstone tetap disimpan sehingga kiriman yang tertinggal tidak menghidupkan kembali catatan yang terhapus.

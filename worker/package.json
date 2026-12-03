@@ -1,0 +1,19 @@
+{
+  "name": "anodes-sync-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.mts",
+    "build": "wrangler deploy --dry-run --outdir .build"
+  },
+  "dependencies": {
+    "@libsql/client": "0.18.0",
+    "openid-client": "6.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "wrangler": "4.170.0"
+  }
+}

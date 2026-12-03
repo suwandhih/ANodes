@@ -1,5 +1,9 @@
 # Rahasia — JANGAN pernah di-commit
 worker/_kredensial.json
+worker/.dev.vars*
+worker/.env*
+worker/.build/
+worker/.wrangler/
 *.kredensial.json
 .env
 
