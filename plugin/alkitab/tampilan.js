@@ -506,7 +506,7 @@
   //   Dipakai plugin 🌿 Ayat Terkait (tombol [Full] di kepala pratinjau).
   //   ❌ tanpa mesin baru: memakai `gambarPasal()` + `pindahKeBaca()` yang ada.
   // ------------------------------------------------------------
-  function bukaRentang(ref) {
+  function bukaRentang(ref, dariHalaman = null) {
     const m = mesin();
     if (!m || !m.siap || !m.siap()) return false;
     if (!ref || !ref.no || !ref.pasal) return false;
@@ -539,7 +539,7 @@
     pertahankanAsalBacaan = true;   // jangan dibuang oleh gambarPasal()
     gambarPasal(Number(ref.no), Number(ref.pasal), a1 || 0, true,
       a1 ? { awal: a1, akhir: a2 } : null);
-    pindahKeBaca();
+    pindahKeBaca(dariHalaman);
     segarkanTombolKembali();
     return true;
   }
@@ -646,8 +646,8 @@
   // ------------------------------------------------------------
   // buka / kembali
   // ------------------------------------------------------------
-  function pindahKeBaca() {
-    window.ANodesRuang.bukaAlkitab();
+  function pindahKeBaca(dariHalaman = null) {
+    window.ANodesRuang.bukaAlkitab(dariHalaman);
   }
 
   function bukaAyatDariLink(ref, elemen, index, dariDalamBaca) {

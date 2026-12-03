@@ -113,16 +113,23 @@
 
   const asalPlugin = new WeakMap();
 
-  function bukaHalamanPlugin(halaman) {
+  function bukaHalamanPlugin(halaman, { pulih = false } = {}) {
     if (!halaman || !halaman.hidden) return;
     const terlihat = [...badan.querySelectorAll(':scope > .app')].filter(el => !el.hidden);
-    asalPlugin.set(halaman, {
-      terlihat, wilayah: wilayahAktif(), fokus: document.activeElement,
-      lebar: lebar.matches, pembacaRuang, kembaliKePosisiCatatan,
-      posisiCatatan: catatan.hidden ? gulirCatatan : editor.scrollTop,
-      posisiAlkitab: alkitab.hidden ? gulirAlkitab : bacaan.scrollTop,
-      isiAlkitab: bacaan.firstElementChild
-    });
+    const posisiCatatan = catatan.hidden ? gulirCatatan : editor.scrollTop;
+    const asal = pulih && asalPlugin.get(halaman);
+    if (asal) {
+      // Jadwal tetap kembali ke asalnya, tetapi Catatan mungkin sudah digulir saat membaca.
+      if (posisiCatatan !== null) asal.posisiCatatan = posisiCatatan;
+    } else {
+      asalPlugin.set(halaman, {
+        terlihat, wilayah: wilayahAktif(), fokus: document.activeElement,
+        lebar: lebar.matches, pembacaRuang, kembaliKePosisiCatatan,
+        posisiCatatan,
+        posisiAlkitab: alkitab.hidden ? gulirAlkitab : bacaan.scrollTop,
+        isiAlkitab: bacaan.firstElementChild
+      });
+    }
     terlihat.forEach(el => { el.hidden = true; });
     halaman.hidden = false;
     terapkanTataLetak();
@@ -183,12 +190,18 @@
     }
   }
 
-  function bukaAlkitab() {
+  function bukaAlkitab(dariHalaman = null) {
     const sudahBaca = !alkitab.hidden;
     // Navigasi ayat baru mengatur gulirnya sendiri.
     gulirAlkitab = null;
     const pindahFokus = !sudahBaca || !alkitab.contains(document.activeElement);
-    if (!catatan.hidden) {
+    if (dariHalaman && !dariHalaman.hidden) {
+      // Plugin dapat mengirim bacaan ke ruang kerja tanpa membuang jalan kembali.
+      dariHalaman.hidden = true;
+      pembacaRuang = true;
+      kembaliKePosisiCatatan = false;
+      gulirCatatan = asalPlugin.get(dariHalaman)?.posisiCatatan ?? null;
+    } else if (!catatan.hidden) {
       pembacaRuang = true;
       kembaliKePosisiCatatan = !lebar.matches;
     } else if (!sudahBaca) {
@@ -200,6 +213,10 @@
     alkitab.hidden = false;
     terakhir = 'alkitab';
     terapkanTataLetak();
+    if (!catatan.hidden && gulirCatatan !== null) {
+      editor.scrollTop = gulirCatatan;
+      gulirCatatan = null;
+    }
     if (pindahFokus) bacaan.focus({ preventScroll: true });
   }
 

@@ -115,8 +115,7 @@ window.ANodesBacaTampilan = (function () {
   function pulihDariAlkitab(info) {
       const h = hal();
       if (!h) return false;
-      document.querySelectorAll('body > .app').forEach(a => { a.hidden = true; });
-      h.hidden = false;
+      window.ANodesRuang.bukaHalamanPlugin(h, { pulih: true });
       gambar();
       const isi = wadahIsi();
       if (isi && info) isi.scrollTop = info.gulir ?? 0;
@@ -401,13 +400,12 @@ window.ANodesBacaTampilan = (function () {
         toast('⏳ Menyiapkan data Alkitab…');
         return false;
       }
-      const hh = hal();
-      if (hh && !hh.hidden) {
+      const h = hal();
+      const asal = h && !h.hidden ? h : null;
+      if (asal) {
         T.ingatAsalAyat({ jenis: JENIS_HAL, gulir: wadahIsi()?.scrollTop ?? 0 });
-        hh.hidden = true;
       }
-      T.bukaRentang(ref);
-      return true;
+      return T.bukaRentang(ref, asal);
     }
 
   function toast(teks) {
