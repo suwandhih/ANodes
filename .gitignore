@@ -22,3 +22,6 @@ node_modules/
 .cdf-settings/
 .nanobot/
 .cdf-library/
+
+# Arsip lokal
+*.zip
