@@ -10,3 +10,6 @@ artifacts/
 backups/
 tools/
 node_modules/
+
+# Arsip lokal
+*.zip
