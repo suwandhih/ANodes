@@ -8,9 +8,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="anodes-sinkron" content="off">
 <title>ANodes — Catatan</title>
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/ruang-kerja.css">
+<!-- Naikkan versi aset ruang kerja bersama-sama saat kontrak CSS/JS berubah. -->
+<link rel="stylesheet" href="css/base.css?v=ruang-kerja-1">
+<link rel="stylesheet" href="css/app.css?v=ruang-kerja-1">
+<link rel="stylesheet" href="css/ruang-kerja.css?v=ruang-kerja-1">
 </head>
 <body>
 
@@ -856,10 +857,10 @@
 <input type="file" id="file-impor" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden>
 
 <!-- plugin (keterangan) — dimuat lewat <script src>, JANGAN fetch (diblokir file://) -->
-<script src="js/ruang-kerja.js"></script>
-<script src="plugin/alkitab/plugin.js"></script>
-<script src="plugin/alkitab/alkitab.js"></script>
-<script src="plugin/alkitab/tampilan.js"></script>
+<script src="js/ruang-kerja.js?v=ruang-kerja-1"></script>
+<script src="plugin/alkitab/plugin.js?v=ruang-kerja-1"></script>
+<script src="plugin/alkitab/alkitab.js?v=ruang-kerja-1"></script>
+<script src="plugin/alkitab/tampilan.js?v=ruang-kerja-1"></script>
 <!-- 📖 K55b — plugin SEJARAH KITAB (mandiri: keterangan · mesin · tampilan ·
      data 98 KB). Data hanya dibaca saat dipakai ⇒ ANodes tetap cepat.
      Tanda di halaman baca menempel lewat sambungan resmi tambahPenghias(). -->
@@ -872,13 +873,13 @@
        (5,2 MB — kalau ikut dimuat terus, ANodes jadi lambat dibuka). -->
 <script src="plugin/ayat-terkait/plugin.js"></script>
 <script src="plugin/ayat-terkait/terkait.js"></script>
-<script src="plugin/ayat-terkait/tampilan.js"></script>
-<script src="plugin/ayat-terkait/kerja.js"></script>
+<script src="plugin/ayat-terkait/tampilan.js?v=ruang-kerja-1"></script>
+<script src="plugin/ayat-terkait/kerja.js?v=ruang-kerja-1"></script>
 
 <!-- 📚 K42 — plugin Kamus Istilah (keterangan · mesin · tampilan) -->
 <script src="plugin/kamus/plugin.js"></script>
 <script src="plugin/kamus/kamus.js"></script>
-<script src="plugin/kamus/tampilan.js"></script>
+<script src="plugin/kamus/tampilan.js?v=ruang-kerja-1"></script>
 <script src="plugin/penguat/plugin.js"></script>
 <script src="plugin/penguat/penguat.js"></script>
 <script src="plugin/penguat/tampilan.js"></script>
@@ -982,7 +983,7 @@
 <script src="js/html-catatan.js"></script>
 <script src="js/store.js"></script>
 <script src="js/setting.js"></script>
-<script src="js/plugin.js"></script>
+<script src="js/plugin.js?v=ruang-kerja-1"></script>
 <!-- 🗂️ BERKAS TERSIMPAN (K28h — 3 Nov 2026) — menggantikan menu [Doc].
      Menampilkan daftar rantai 🌿 Ayat Terkait yang sudah disimpan. -->
 <script src="js/berkas.js"></script>
@@ -994,6 +995,6 @@
      dibaca dari panduan.md) karena data dokumen tidak lagi ikut ke versi HP
      sejak menu [Doc] dihapus (K28h). -->
 <script src="js/bantuan.js"></script>
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=ruang-kerja-1"></script>
 </body>
 </html>
