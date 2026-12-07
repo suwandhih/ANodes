@@ -398,6 +398,7 @@ window.ANodesAlkitab = (function () {
   //                  (C) bagian yang sedang diketik dilewati.
   // ------------------------------------------------------------
   const KELAS_LINK = 'ay-link';
+  const KELAS_KAMUS = 'kamus-istilah';
 
   // ------------------------------------------------------------
   // DAFTAR KELAS TANDA BERSAMA (K42 butir c — 18 Sep 2026)
@@ -410,7 +411,7 @@ window.ANodesAlkitab = (function () {
   //      2) tidak ada yang memanggil normalize() pada node bertanda.
   //   Kalau daftar ini diubah, ubah di SATU tempat ini saja.
   // ------------------------------------------------------------
-  window.ANodesTandaKelas = window.ANodesTandaKelas || ['ay-link', 'kamus-istilah'];
+  window.ANodesTandaKelas = window.ANodesTandaKelas || [KELAS_LINK, KELAS_KAMUS];
   function diDalamTanda(node) {
     const daftar = window.ANodesTandaKelas || [KELAS_LINK];
     let el = node && node.parentNode;
@@ -477,16 +478,12 @@ window.ANodesAlkitab = (function () {
     editorEl.normalize();
   }
 
-  // bangun potongan HTML berisi tautan ayat dari satu teks
-  //   batasKursor = posisi kursor di dalam teks ini (atau -1).
-  //   Nama ayat yang memuat kursor DILEWATI sementara, supaya kursor
-  //   tidak terganggu saat user baru selesai mengetiknya.
-  function potongTeks(teks, daftar, batasKursor) {
-    const kursorDi = (typeof batasKursor === 'number') ? batasKursor : -1;
-    let pos = 0, hasil = '', ada = false;
-    POLA.lastIndex = 0;
+  // Pengenal yang sama dipakai untuk teks biasa dan teks yang terpotong tanda Kamus.
+  function* temukanRujukan(teks, batasKursor = -1) {
+    const pola = new RegExp(POLA);
+    let pos = 0;
     let m;
-    while ((m = POLA.exec(teks)) !== null) {
+    while ((m = pola.exec(teks)) !== null) {
       const iAngka = m.index;
       if (iAngka < pos) continue;
 
@@ -499,38 +496,25 @@ window.ANodesAlkitab = (function () {
       // jadi posisi awalnya = awalJendela.
       const awalEkor = awalJendela;
 
-      const kataPos = [];
-      const reW = /\S+/g;
-      let mw;
-      while ((mw = reW.exec(ekor)) !== null) kataPos.push({ w: mw[0], at: awalEkor + mw.index });
-
-      let ref = null, mulai = -1, pakai = '';
-      let terbaikK = null;      // pilih tebakan TERBAIK, bukan yang pertama ketemu
-      let terbaikSah = null;    // ⚠️ K67 — calon yang TIDAK menabrak teks yang sudah dipakai
+      const kataPos = [...ekor.matchAll(/\S+/g)].map(kata => awalEkor + kata.index);
+      let terbaik = null;
       for (let k = Math.min(3, kataPos.length); k >= 1; k--) {
-        const pilih = kataPos.slice(-k);
-        const coba = pilih.map(x => x.w).join(' ');
-        const mulaiCoba = pilih[0].at;
-        // jangan mulai di tengah kata (mis. "rahasia 3" -> "sia 3")
-        if (mulaiCoba > 0 && /[0-9A-Za-z]/.test(teks[mulaiCoba - 1])) continue;
-        const tebak = kenaliAyat(coba + ' ' + m[0]);
-        if (!tebak) continue;
-        const nilainya = (tebak.skor || 0) * 100 - coba.length;   // makin kecil makin baik
-        if (!terbaikK || nilainya < terbaikK.nilai) {
-          terbaikK = { ref: tebak, mulai: mulaiCoba, pakai: coba, nilai: nilainya };
-        }
-        // ⚠️ K67 (28 Sep 2026) — calon yang MULAI SEBELUM `pos` berarti
-        //    menabrak teks yang sudah jadi tautan (mis. "3:5, Hakim-Hakim"
-        //    mulai di dalam "Amsal 3:5"). Calon itu TIDAK boleh dipakai.
-        //    Simpan calon SAH terbaik sebagai cadangan.
-        if (mulaiCoba >= pos && (!terbaikSah || nilainya < terbaikSah.nilai)) {
-          terbaikSah = { ref: tebak, mulai: mulaiCoba, pakai: coba, nilai: nilainya };
-        }
+        const awal = kataPos[kataPos.length - k];
+        const calon = teks.slice(awal, iAngka);
+        // Tanda baca pembuka bukan bagian tautan; biarkan teks aslinya utuh.
+        const awalNama = calon.search(/[0-9A-Za-z]/);
+        if (awalNama < 0) continue;
+        const mulai = awal + awalNama;
+        // K67 — jangan menabrak tautan sebelumnya atau mulai di tengah kata.
+        if (mulai < pos || (mulai > 0 && /[0-9A-Za-z]/.test(teks[mulai - 1]))) continue;
+        const nama = calon.slice(awalNama).trimEnd().replace(/\s+/g, ' ');
+        const ref = kenaliAyat(nama + ' ' + m[0]);
+        if (!ref) continue;
+        const nilai = ref.skor * 100 - nama.length;
+        if (!terbaik || nilai < terbaik.nilai) terbaik = { ref, mulai, nilai };
       }
-      // pakai calon SAH kalau ada; kalau tidak, pakai terbaik (nanti ditolak `mulai < pos`)
-      const dipakai = terbaikSah || terbaikK;
-      if (dipakai) { ref = dipakai.ref; mulai = dipakai.mulai; pakai = dipakai.pakai; }
-      if (!ref || mulai < pos) continue;
+      if (!terbaik) continue;
+      const { ref, mulai } = terbaik;
 
       /* ------------------------------------------------------------
          K56b (23 Sep 2026) — TOLAK “rujukan” YANG SEBETULNYA DAFTAR KITAB
@@ -554,22 +538,60 @@ window.ANodesAlkitab = (function () {
       // lewati hanya nama ayat yang SEDANG diketik (kursor di tengahnya).
       // Kalau kursor tepat di ujung, tautan tetap dibuat — kursor ada di
       // luar tautan, jadi mengetik lanjutan tetap aman.
-      if (kursorDi >= 0 && kursorDi >= mulai && kursorDi < akhir) continue;
+      if (batasKursor >= mulai && batasKursor < akhir) continue;
+      pos = akhir;
+      yield { mulai, akhir, ref };
+    }
+  }
 
-      // pertahankan pemisah seperti yang ditulis user (titik / titik dua)
-      const isiLink = pakai + ' ' + m[1] +
-        (m[3] ? (m[2] || ':') + m[3] : '') + (m[4] ? '-' + m[4] : '');
-
+  function potongTeks(teks, daftar, batasKursor) {
+    let pos = 0, hasil = '';
+    for (const { mulai, akhir, ref } of temukanRujukan(teks, batasKursor)) {
       hasil += escapeKecil(teks.slice(pos, mulai)) +
         '<span class="' + KELAS_LINK + '" contenteditable="false" title="Klik: buka ' +
         escapeKecil(label(ref)) + '" data-ref="' + escapeKecil(JSON.stringify(ref)) + '">' +
-        escapeKecil(isiLink) + '</span>';
+        escapeKecil(teks.slice(mulai, akhir)) + '</span>';
       pos = akhir;
-      ada = true;
       daftar.push(ref);
     }
-    hasil += escapeKecil(teks.slice(pos));
-    return ada ? hasil : null;
+    return pos ? hasil + escapeKecil(teks.slice(pos)) : null;
+  }
+
+  // Kamus bisa menandai nama kitab sebelum nomor selesai diketik. Baca deretan
+  // teks dengan tanda itu, lalu buka hanya tanda yang dipakai oleh rujukan utuh.
+  // Elemen lain (tautan, pemformatan, batas paragraf) tetap menjadi batas.
+  function bukaKamusDalamRujukan(editorEl) {
+    const pilihKamus = 'span.' + KELAS_KAMUS;
+    const bisaDigabung = n => n && (n.nodeType === Node.TEXT_NODE ||
+      (n.nodeType === Node.ELEMENT_NODE && n.matches(pilihKamus)));
+    const diperiksa = new Set();
+    const berubah = new Set();
+    for (const tanda of editorEl.querySelectorAll(pilihKamus)) {
+      if (diperiksa.has(tanda) || diDalamTanda(tanda)) continue;
+      let awal = tanda;
+      while (bisaDigabung(awal.previousSibling)) awal = awal.previousSibling;
+      const bagian = [];
+      let teks = '';
+      for (let n = awal; bisaDigabung(n); n = n.nextSibling) {
+        const mulai = teks.length;
+        teks += n.textContent;
+        if (n.nodeType === Node.TEXT_NODE) continue;
+        diperiksa.add(n);
+        bagian.push({ tanda: n, mulai, akhir: teks.length });
+      }
+      let i = 0;
+      for (const { mulai, akhir } of temukanRujukan(teks)) {
+        while (i < bagian.length && bagian[i].mulai < akhir) {
+          const b = bagian[i++];
+          if (b.akhir <= mulai) continue;
+          const induk = b.tanda.parentNode;
+          induk.replaceChild(document.createTextNode(b.tanda.textContent), b.tanda);
+          berubah.add(induk);
+        }
+      }
+    }
+    for (const induk of berubah) induk.normalize();
+    return berubah.size > 0;
   }
 
   function escapeKecil(s) {
@@ -597,6 +619,9 @@ window.ANodesAlkitab = (function () {
     if (!aktif() || !editorEl) return 0;
     const simpan = offsetKursor(editorEl);
     bukaTanda(editorEl);
+    if (bukaKamusDalamRujukan(editorEl) && simpan && simpan.collapsed) {
+      pasangKursor(editorEl, simpan);
+    }
 
     // kumpulkan dulu semua teks (jangan diubah sambil berjalan)
     const jalan = document.createTreeWalker(editorEl, NodeFilter.SHOW_TEXT, {

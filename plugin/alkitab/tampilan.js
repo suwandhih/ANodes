@@ -683,7 +683,7 @@
     rentangBuka = (ref.ayat1 && ref.ayat2 && ref.ayat2 > ref.ayat1)
       ? { kitab: ref.no, pasal: ref.pasal, awal: ref.ayat1, akhir: ref.ayat2 }
       : null;
-    gambarPasal(ref.no, ref.pasal, ref.ayat1 || 0, true);
+    gambarPasal(ref.no, ref.pasal, ref.ayat1 || 0, true, rentangBuka);
     pindahKeBaca();
   }
 
